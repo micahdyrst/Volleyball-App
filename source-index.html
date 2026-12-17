@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courtside</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside>
+  <h1>Courtside</h1>
+  <nav id="tabs" aria-label="Main">
+    <p class="navhead">Plan</p>
+    <button data-t="roster">Roster</button>
+    <button data-t="drills">Drills</button>
+    <button data-t="practice">Practice planner</button>
+    <button data-t="board">Whiteboard</button>
+    <p class="navhead">Game day</p>
+    <button data-t="gameday">Game-day</button>
+    <button data-t="stats">Match stats</button>
+    <p class="navhead">Review</p>
+    <button data-t="analytics">Season analytics</button>
+  </nav>
+</aside>
+<main>
+
+<section id="roster">
+  <div class="panel">
+    <h2>Add a player</h2>
+    <div class="row">
+      <label>Name<input id="pName" placeholder="Maya Lopez"></label>
+      <label>Number<input id="pNum" type="number" min="0" max="99" style="width:80px"></label>
+      <label>Position
+        <select id="pPos"><option>Outside hitter</option><option>Middle blocker</option><option>Setter</option><option>Opposite</option><option>Libero</option><option>Defensive specialist</option></select>
+      </label>
+      <button class="btn" id="addPlayer">Add player</button>
+    </div>
+  </div>
+  <div class="panel"><h2>Roster</h2><p class="empty roster-hint">Select a player to view their drill history and skill averages.</p><div id="rosterList"></div></div>
+  <div class="panel player-profile-panel" id="playerProfile" hidden aria-live="polite">
+    <div class="profile-heading"><div><p class="eyebrow">PLAYER DEVELOPMENT</p><h2 id="profileName">Player profile</h2><p class="empty" id="profileMeta"></p></div><button type="button" class="btn alt" id="closePlayerProfile">Close</button></div>
+    <h3 class="profile-subheading">Skill averages</h3><div id="profileSkills" class="profile-skills"></div>
+    <h3 class="profile-subheading">Completed drills</h3><div id="profileDrills" class="profile-drills"></div>
+  </div>
+  <div class="panel"><h2>Backup and restore</h2><p class="empty">Save all your data to a file, or load a saved file to restore it.</p><div class="row"><button class="btn" id="exportData" type="button">Export data</button><button class="btn alt" id="importBtn" type="button">Import data</button><input id="importData" type="file" accept=".json,application/json" hidden></div><p class="empty" id="dataMsg" role="status"></p></div>
+</section>
+
+<section id="lineup" hidden>
+  <div class="panel">
+    <h2>Lineup and rotation</h2>
+    <p class="empty" id="lineupHint"></p>
+    <div class="lineup-saved-controls">
+      <label>Saved starting lineup<select id="savedLineupSelect"><option value="">Current lineup (unsaved)</option></select></label>
+      <label>Lineup name<input id="lineupName" placeholder="e.g. Strong serve receive"></label>
+      <button class="btn" id="saveLineup" type="button">Save lineup</button>
+      <button class="btn alt" id="deleteLineup" type="button">Delete selected</button>
+    </div>
+    <p class="empty" id="lineupMessage" role="status" aria-live="polite"></p>
+    <div class="court" id="court"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="rotate">Rotate clockwise</button>
+      <button class="btn alt" id="clearLineup">Clear lineup</button>
+    </div>
+    <p style="text-align:center">Rotation <b id="rotNum">1</b> of 6. The red outline marks the server (position 1).</p>
+  </div>
+</section>
+
+<section id="stats" hidden>
+  <div class="match-livebar panel">
+    <div class="match-live-heading">
+      <div>
+        <p class="eyebrow">LIVE MATCH</p>
+        <h2 id="statOpponentTitle">Courtside vs Opponent</h2>
+        <p class="empty" id="setStatus">Set 1 · First to 25, win by 2</p>
+      </div>
+      <div class="set-score" aria-label="Sets won"><span>SETS</span><strong id="setsScore">0 – 0</strong></div>
+    </div>
+    <div class="live-score" aria-live="polite">
+      <div class="team-score"><span>COURTSIDE</span><strong id="ourScore">0</strong><button class="score-tap" id="ourPoint" type="button">+ OUR POINT</button></div>
+      <div class="score-divider">—</div>
+      <div class="team-score"><span id="oppTeamLabel">OPPONENT</span><strong id="oppScore">0</strong><button class="score-tap secondary" id="oppPoint" type="button">+ OPPONENT POINT</button></div>
+    </div>
+    <div class="server-banner" id="serverBanner" aria-live="polite"><span class="server-kicker">NOW SERVING</span><strong id="serverName">Courtside · choose first server</strong><span id="serverPosition">Position 1</span></div>
+    <div class="row serve-controls"><label>First server<select id="firstServer"><option value="our">Courtside</option><option value="opp">Opponent</option></select></label><span class="empty">Set this before the first point. The court roster rotates automatically on side-out.</span></div>
+    <div class="match-utility">
+      <div id="setResults" class="set-results"></div>
+      <div class="utility-actions"><button class="btn alt" id="undoPoint" type="button">Undo point</button><button class="btn alt" id="resetMatch" type="button">Reset score</button><button class="btn alt" id="finishMatch" type="button">Save match</button></div>
+    </div>
+    <div class="match-court-roster panel-inner">
+      <div class="match-roster-heading"><h3>On-court roster</h3><span id="rotationStatus">Rotation 1 · Position 1 serves</span></div>
+      <div id="matchCourtRoster" class="match-court-grid"></div>
+      <div id="matchBench" class="match-bench"></div>
+      <div class="sub-bar"><label>Sub out<select id="subOut"></select></label><label>Sub in<select id="subIn"></select></label><button class="btn alt" id="doSub" type="button">Substitute</button></div>
+      <p class="empty" id="subMsg" role="status" aria-live="polite"></p>
+    </div>
+    <details class="match-settings">
+      <summary>Match details and settings</summary>
+      <div class="row match-fields">
+        <label>Opponent<input id="statOpponent" placeholder="Opponent"></label>
+        <label>Match date<input id="statMatchDate" type="date"></label>
+        <label>Format<select id="matchFormat"><option value="3">Best of 3</option><option value="5" selected>Best of 5</option></select></label>
+      </div>
+    </details>
+    <p class="empty" id="matchMessage" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-entry panel">
+    <div class="stat-section-heading">
+      <div><p class="eyebrow">STEP 1</p><h2>What happened?</h2></div>
+      <p class="stat-instruction">Choose an action, then choose the player.</p>
+    </div>
+    <div id="statActions" class="stat-actions" aria-label="Choose a match action"></div>
+    <div id="errorWorkflow" class="error-workflow" hidden>
+      <div class="error-step"><p class="eyebrow">ERROR STEP 1</p><h3>What kind of play was it?</h3><div id="errorCategories" class="error-choice-grid"></div></div>
+      <div class="error-step"><p class="eyebrow">ERROR STEP 2</p><h3>Which error occurred?</h3><div id="errorTypes" class="error-choice-grid"></div></div>
+    </div>
+    <div class="stat-section-heading player-heading">
+      <div><p class="eyebrow">STEP 2</p><h2>Who made the play?</h2></div>
+      <p id="statPrompt" class="stat-instruction" role="status" aria-live="polite">Select an action above to begin.</p>
+    </div>
+    <div id="statPlayers" class="stat-players" aria-label="Choose a player"></div>
+    <div class="stat-footer">
+      <div class="last-event" id="lastStatEvent" aria-live="polite">No stats recorded yet.</div>
+      <div class="utility-actions"><button class="btn alt" id="undoStat" type="button">Undo last stat</button><button class="btn alt" id="resetStats" type="button">Reset stats</button></div>
+    </div>
+  </div>
+  <details class="panel totals-details" open>
+    <summary>Game summary · player stats and errors</summary>
+    <div id="statTotals"></div>
+    <div class="error-summary-wrap"><h3>Player error breakdown</h3><div id="errorSummary"></div></div>
+  </details>
+</section>
+
+<section id="rotations" hidden>
+  <div class="panel">
+    <h2>Volleyball rotations</h2>
+    <p class="empty">Learn the six court positions, the clockwise rotation order, and where players begin before serve and serve receive.</p>
+    <div class="rotation-learning-grid">
+      <article class="rotation-card">
+        <h3>1. Know the six positions</h3>
+        <div class="rotation-court" id="rotationPositionCourt"></div>
+        <p><strong>Front row:</strong> positions 4, 3, 2. <strong>Back row:</strong> positions 5, 6, 1. Position 1 is the right-back serving position.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>2. Rotation order</h3>
+        <div class="rotation-order"><span>1</span><b>→</b><span>6</span><b>→</b><span>5</span><b>→</b><span>4</span><b>→</b><span>3</span><b>→</b><span>2</span><b>→</b><span>1</span></div>
+        <p>When your team wins a rally while receiving serve, everyone moves one position clockwise. The player moving from position 2 moves to position 1 and serves.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>3. When your team is serving</h3>
+        <div class="rotation-court rotation-serve" id="rotationServeCourt"></div>
+        <p>The server starts in position 1, behind the end line. The other players hold their rotational order until the serve is contacted, then move into their defensive base positions.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>4. When your team is receiving serve</h3>
+        <div class="rotation-court rotation-receive" id="rotationReceiveCourt"></div>
+        <p>This is an example three-passer setup: back-row players prepare to pass while the setter and front-row attackers prepare to transition. Players must keep legal rotational order until the server contacts the ball; after contact, they can move to their assigned base positions.</p>
+      </article>
+    </div>
+    <div class="rotation-note"><strong>Remember:</strong> A team does not rotate after every point. It rotates only when it wins the right to serve from the receiving position. A point scored while already serving does not cause a rotation.</div>
+    <div class="row" style="margin-top:14px"><button class="btn alt" id="rotationsToLineup" type="button">Practice with my lineup</button></div>
+  </div>
+</section>
+
+<section id="drills" hidden>
+  <div class="pills" id="drillPills" role="tablist" aria-label="Skills"></div>
+  <div class="panel">
+    <div class="row">
+      <label>Search<input id="dSearch" placeholder="Search drills"></label>
+    </div>
+  </div>
+  <div id="drillList"></div>
+</section>
+
+<section id="board" hidden>
+  <div class="panel">
+    <h2>Whiteboard</h2>
+    <p class="empty" id="boardHint" style="margin-bottom:10px"></p>
+    <div class="legend" id="legend"></div>
+    <div class="board" id="boardWrap"><canvas id="cv" width="720" height="440"></canvas><div id="dots"></div></div>
+    <div class="row" style="margin-top:12px" id="boardTools"></div>
+  </div>
+</section>
+
+<section id="gameday" hidden>
+  <div class="panel">
+    <h2>Game-day</h2>
+    <p class="empty">A simple match-day hub for your opponent, starting lineup, and live score.</p>
+    <div class="row" style="margin:14px 0">
+      <label>Opponent<input id="gameOpponent" placeholder="Opponent name"></label>
+      <label>Date<input id="gameDate" type="date"></label>
+      <label>Location<input id="gameLocation" placeholder="Gym or venue"></label>
+      <button class="btn" id="saveGameInfo">Save details</button>
+    </div>
+    <div id="gameSummary" class="game-summary"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn alt" id="goStats">Open match stats</button>
+      <button class="btn alt" id="printSheet">Print game sheet</button>
+    </div>
+  </div>
+  <div class="panel"><h2>Starting six</h2><div id="gameStartingSix" class="starting-six"></div></div>
+</section>
+<section id="practice" hidden>
+  <div class="panel">
+    <h2>Practice planner</h2>
+    <div class="row">
+      <label>Date<input id="practiceDate" type="date"></label>
+      <label>Duration (minutes)<input id="practiceDuration" type="number" min="15" max="240" value="90"></label>
+      <label>Focus<select id="practiceFocus"><option>Ball control</option><option>Serving</option><option>Serve receive</option><option>Setting</option><option>Hitting</option><option>Blocking</option><option>Defense</option><option>Team systems</option></select></label>
+    </div>
+    <label style="margin-top:12px">Practice notes<textarea id="practiceNotes" rows="3" placeholder="Goals, reminders, or coaching points"></textarea></label>
+    <h3 style="font-size:.95rem;margin:18px 0 8px">Choose drills</h3>
+    <div id="practiceDrills" class="practice-drills"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="savePractice">Save practice</button><button class="btn alt" id="clearPractice">Clear plan</button></div>
+    <p class="empty" id="practiceMessage" role="status"></p>
+  </div>
+  <div class="panel"><h2>Saved practice</h2><div id="savedPractice"></div></div>
+</section>
+<section id="analytics" hidden>
+  <div class="panel"><h2>Simulated season</h2><p class="empty">Fill the app with a practice season: 10 matches, player stats, drill ratings, and practices. Handy for trying out the analytics.</p><div class="row"><button class="btn" id="loadSim" type="button">Load simulated season</button><button class="btn alt" id="clearSim" type="button">Clear simulated season</button></div><p class="empty" id="simMsg" role="status" aria-live="polite"></p></div>
+  <div class="panel"><h2>Season overview</h2><div id="seasonOverview" class="metric-grid"></div></div>
+  <div class="panel"><h2>Match history</h2><div id="seasonHistory"></div></div>
+  <div class="panel"><h2>Player totals</h2><div id="seasonPlayerStats"></div></div>
+</section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
