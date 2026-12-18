@@ -1,0 +1,1313 @@
+<DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courtside</title>
+<style>
+:root{--ink:#f3f4f6;--mute:#9aa0aa;--line:#333843;--red:#f87171;--bg:#16181d;--panel:#22252c;--panel2:#1b1e24;--accent:#fbbf24;--on-accent:#16181d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,-apple-system,"Helvetica Neue",sans-serif;display:grid;grid-template-columns:180px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:28px 14px;position:sticky;top:0;height:100vh}
+aside h1{font-size:1rem;font-weight:700;margin:0 0 24px;padding-left:10px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{text-align:left;background:none;border:0;padding:8px 10px;font:inherit;color:var(--mute);cursor:pointer;border-radius:6px}
+nav button:hover{color:var(--ink)}
+nav button[aria-current=page]{color:var(--accent);background:#2a2e37;font-weight:600}
+nav .grp{display:flex;justify-content:space-between;align-items:center}
+nav .grp::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+nav .grp[aria-expanded=false]::after{transform:rotate(-45deg)}
+.sub{display:flex;flex-direction:column;gap:2px;margin:0 0 0 14px;padding-left:6px;border-left:1px solid var(--line)}
+.sub[hidden]{display:none}
+main{max-width:780px;width:100%;padding:32px 40px}
+section[hidden]{display:none}
+h2{margin:0 0 14px;font-size:1.1rem;font-weight:600}
+.panel{border-bottom:1px solid var(--line);padding:0 0 24px;margin-bottom:24px}
+.panel:last-child{border-bottom:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+input,select{font:inherit;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);min-width:0}
+button.btn{font:inherit;padding:7px 14px;border:1px solid var(--accent);border-radius:6px;background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer}
+button.btn.alt{background:var(--panel);color:var(--ink);border-color:var(--line)}
+button.btn.del{background:var(--panel);color:var(--red);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mute);font-size:.85rem}
+.empty{color:var(--mute);margin:4px 0}
+.court{border:1px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:34px 10px 10px;position:relative;max-width:520px;margin:0 auto 16px}
+.court::before{content:"Net";position:absolute;top:0;left:0;right:0;border-bottom:2px solid var(--ink);text-align:center;font-size:.8rem;color:var(--mute);padding:3px 0}
+.slot{border:1px solid var(--line);border-radius:6px;padding:8px;min-height:80px}
+.slot.server{border-color:var(--red)}
+.slot b{display:block;font-size:.8rem;font-weight:500;color:var(--mute);margin-bottom:4px}
+.slot select{width:100%}
+.stat-btns{display:flex;gap:6px;flex-wrap:wrap}
+.stat-btns button{min-width:62px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:inherit;cursor:pointer}
+.stat-btns button:hover{border-color:var(--ink)}
+.stat-btns button span{display:block;font-size:1.2rem;font-weight:600}
+.stat-btns button.neg span{color:var(--red)}
+.pills{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:10px;margin-bottom:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 16px;font:inherit;color:var(--mute);cursor:pointer}
+.pill[aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pill small{opacity:.7;margin-left:4px}
+#drillList .group{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:24px}
+#drillList h2{margin:0 0 16px;font-size:1.25rem}
+.drill{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.drill:last-child{margin-bottom:0}
+.drill h3{margin:0 0 4px;font-size:1rem;font-weight:600}
+.tag{display:inline-block;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 10px;font-size:.8rem;margin-right:4px}
+.board{position:relative;max-width:760px;aspect-ratio:720/440;border:1px solid var(--line)}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#dots{position:absolute;inset:0;pointer-events:none}
+.dot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.dot.drag{cursor:grabbing;z-index:2}
+.circ{width:38px;height:38px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.95rem;border:2px solid var(--bg);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.lbl{font-size:.7rem;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;background:rgba(22,24,29,.85);padding:0 3px;border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;font-size:.85rem;color:var(--mute)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.swatch{width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.ldot{display:flex;flex-direction:column;align-items:center;min-height:58px;margin-bottom:8px}
+.circ.none{background:transparent;border:2px dashed var(--line);box-shadow:none}
+.slot select{font-size:.85rem}
+.dhead{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.dname{font-weight:600;flex:1}
+.dhead .tag{margin:0}
+.dhead::after{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);margin:0 4px 3px}
+.dhead[aria-expanded=true]::after{transform:rotate(-135deg);margin:3px 4px 0}
+.dmore{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.dmore h4{margin:0 0 6px;font-size:.9rem}
+.rate{margin-bottom:12px}
+.rname{font-size:.9rem;margin-bottom:4px}
+.scale{display:flex;flex-wrap:wrap;gap:4px}
+.sc{width:32px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:inherit;cursor:pointer}
+.sc:hover{border-color:var(--ink)}
+.sc.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+@media (max-width:600px){body{grid-template-columns:110px 1fr}main{padding:24px 16px}aside{padding:24px 6px}}
+
+/* Courtside feature additions */
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center;max-width:520px;margin:18px auto}
+.scoreboard>div:not(.score-vs){border:1px solid var(--line);border-radius:10px;padding:14px}
+.scoreboard span{display:block;color:var(--mute);font-size:.85rem}
+.scoreboard strong{display:block;font-size:2.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.score-vs{color:var(--mute)}
+.score-actions{justify-content:center}
+.set-results{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.set-chip{border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:.85rem;color:var(--mute)}
+.game-summary,.starting-six,.practice-drills{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.summary-item,.starting-card,.metric{border:1px solid var(--line);border-radius:8px;padding:12px}
+.summary-item small,.metric small{display:block;color:var(--mute);font-size:.8rem}
+.starting-card b{display:block;font-size:.9rem}
+.starting-card span{color:var(--mute);font-size:.8rem}
+.practice-drills label{border:1px solid var(--line);border-radius:7px;padding:9px;flex-direction:row;align-items:center;color:var(--ink)}
+.practice-drills input{min-width:auto}
+textarea{font:inherit;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:6px;width:100%;resize:vertical}
+.practice-entry{padding:12px 0;border-bottom:1px solid var(--line)}
+.practice-entry:last-child{border-bottom:0}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.metric strong{display:block;font-size:1.6rem;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.scoreboard strong{font-size:2rem}.score-actions{align-items:stretch}.score-actions button{flex:1}}
+
+/* iPad-first match stats: action-first, large fixed-position touch controls */
+.stats-active main{max-width:none;padding:22px 28px;width:100%}
+#stats{width:100%;max-width:1100px;margin:0 auto}
+#stats .panel{margin-bottom:16px;padding-bottom:16px}
+.match-livebar{border:1px solid var(--line);border-radius:14px;padding:16px!important}
+.match-live-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.eyebrow{font-size:.7rem;letter-spacing:.12em;font-weight:700;color:var(--mute);margin:0 0 3px}
+.match-live-heading h2{margin:0;font-size:1.1rem}
+.set-score{text-align:right;min-width:82px}
+.set-score span{display:block;color:var(--mute);font-size:.68rem;letter-spacing:.1em}
+.set-score strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.live-score{display:grid;grid-template-columns:1fr 24px 1fr;gap:10px;align-items:stretch;margin:12px 0}
+.team-score{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
+.team-score>span{font-size:.72rem;letter-spacing:.08em;color:var(--mute);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-score>strong{font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;grid-row:span 2}
+.score-divider{display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.score-tap{min-height:44px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:.75rem;font-weight:700;letter-spacing:.03em;cursor:pointer;touch-action:manipulation}
+.score-tap.secondary{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.match-utility{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.utility-actions{display:flex;gap:8px;flex-wrap:wrap}
+.utility-actions .btn{min-height:42px}
+.match-settings{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.match-settings summary,.totals-details summary{cursor:pointer;color:var(--mute);font-size:.85rem;padding:5px 0;min-height:36px}
+.match-fields{margin-top:10px}
+.match-fields label{flex:1;min-width:150px}
+.stat-entry{border:1px solid var(--line);border-radius:14px;padding:16px!important}
+.stat-section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:10px}
+.stat-section-heading h2{margin:0;font-size:1.05rem}
+.stat-instruction{margin:0;color:var(--mute);font-size:.82rem;text-align:right}
+.stat-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat-action{min-height:76px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:3px;cursor:pointer;touch-action:manipulation}
+.stat-action strong{font-size:1rem;letter-spacing:.035em}
+.stat-action span{font-size:.72rem;color:var(--mute);line-height:1.25}
+.stat-action.selected{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--bg)}
+.stat-action.selected span{color:rgba(22,24,29,.75)}
+.player-heading{margin-top:18px}
+.stat-players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat-player{min-height:76px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:9px 10px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;text-align:left;cursor:pointer;touch-action:manipulation}
+.stat-player:disabled{opacity:.48;cursor:default;background:var(--panel2)}
+.stat-player:not(:disabled):active,.stat-action:active,.score-tap:active{transform:scale(.985)}
+.player-number{grid-row:span 2;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#2d313a;font-weight:750;font-size:.9rem}
+.stat-player strong{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat-player small{font-size:.7rem;color:var(--mute)}
+.stat-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.last-event{font-size:.78rem;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.totals-details{border:1px solid var(--line);border-radius:12px;padding:10px 14px!important}
+.totals-scroll{overflow-x:auto}
+#statTotals table{min-width:520px}
+#stats button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(min-width:900px) and (orientation:landscape){
+  .stats-active main{padding:18px 24px}
+  #stats .panel{margin-bottom:12px}
+  .match-livebar{padding:12px 16px!important}
+  .live-score{margin:8px 0}
+  .team-score{padding:8px 12px}
+  .team-score>strong{font-size:1.8rem}
+  .score-tap{min-height:40px}
+  .stat-entry{padding:12px 16px!important}
+  .stat-action,.stat-player{min-height:68px}
+  .player-heading{margin-top:12px}
+}
+@media(max-width:700px){
+  .stats-active main{padding:14px 12px}
+  .match-live-heading{align-items:flex-start}
+  .live-score{gap:6px}
+  .team-score{grid-template-columns:1fr;justify-items:center;text-align:center;padding:9px 5px}
+  .team-score>strong{grid-row:auto;font-size:1.7rem}
+  .score-tap{width:100%;font-size:.65rem;padding:7px 4px}
+  .stat-section-heading{align-items:flex-start;flex-direction:column;gap:3px}
+  .stat-instruction{text-align:left}
+  .stat-actions{gap:6px}
+  .stat-action{min-height:68px;padding:8px}
+  .stat-action strong{font-size:.9rem}
+  .stat-action span{font-size:.65rem}
+  .stat-players{gap:6px}
+  .stat-player{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2px;padding:7px 4px;min-height:86px}
+  .player-number{grid-row:auto;width:34px;height:34px;font-size:.8rem}
+  .stat-player strong{max-width:100%;font-size:.78rem}
+  .stat-player small{font-size:.62rem}
+  .stat-footer{align-items:stretch;flex-direction:column}
+  .utility-actions{width:100%}
+  .utility-actions .btn{flex:1}
+  .match-utility{align-items:stretch}
+}
+
+/* Roster player profile and practice-drill skill averages */
+.player-profile-panel{border:1px solid var(--line);border-radius:14px;padding:18px!important;background:var(--panel)}
+.profile-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.profile-heading h2{margin:0 0 3px;font-size:1.2rem}
+.profile-subheading{font-size:.95rem;font-weight:650;margin:20px 0 10px}
+.player-name-link{border:0;background:transparent;padding:4px 0;color:var(--ink);font:inherit;font-weight:650;text-align:left;text-decoration:underline;text-decoration-color:#454b57;text-underline-offset:3px;cursor:pointer;min-height:40px}
+.player-name-link:hover{text-decoration-color:var(--ink)}
+.profile-skills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.profile-skill{border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}
+.profile-skill>span{display:block;color:var(--mute);font-size:.82rem;margin-bottom:5px}
+.profile-skill>strong{font-size:1.45rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.profile-skill small{display:block;color:var(--mute);font-size:.68rem;font-weight:400;white-space:normal}
+.profile-drills{border-top:1px solid var(--line)}
+.profile-drill{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.profile-drill>div{min-width:0}
+.profile-drill strong{display:block;font-size:.9rem}
+.profile-drill small{display:block;color:var(--mute);font-size:.76rem;margin-top:2px}
+.profile-rating{flex:none;border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.profile-skills{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-skills .profile-skill:last-child:nth-child(odd){grid-column:1/-1}}
+
+
+/* Rotation teaching, saved lineups, live court roster and error details */
+.lineup-saved-controls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto auto;gap:9px;align-items:end;margin:14px 0}
+.lineup-saved-controls label{min-width:0}.lineup-saved-controls select,.lineup-saved-controls input{width:100%}
+.server-banner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:13px 16px;margin:10px 0;border-radius:12px;background:var(--accent);color:var(--on-accent);min-height:64px}
+.server-banner.opponent-serving{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.server-kicker{font-size:.68rem;letter-spacing:.12em;font-weight:800;white-space:nowrap}
+#serverName{font-size:1.05rem;font-weight:800;overflow-wrap:anywhere}
+#serverPosition{font-size:.72rem;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.serve-controls{align-items:center;margin:8px 0}.serve-controls label{min-width:170px}.serve-controls select{min-height:40px}
+.panel-inner{padding:10px 0 4px}.match-roster-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.match-roster-heading h3{font-size:.95rem;margin:0}.match-roster-heading span{font-size:.75rem;color:var(--mute)}
+.match-court-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.match-court-player{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.match-court-player small{display:block;color:var(--mute);font-size:.65rem;font-weight:750;letter-spacing:.05em}.match-court-player strong{display:block;font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.match-court-player.is-server{border:2px solid #f87171;background:rgba(248,113,113,.08)}
+.match-bench{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px;font-size:.76rem;color:var(--mute)}.match-bench span{font-weight:800;letter-spacing:.08em}.match-bench b{border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:var(--ink);font-weight:550}
+.error-workflow{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;display:grid;gap:14px}.error-workflow[hidden]{display:none}.error-step h3{font-size:.9rem;margin:0 0 8px}.error-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.error-choice{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:650;padding:8px;cursor:pointer;touch-action:manipulation}.error-choice.selected{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.error-summary-wrap{margin-top:16px}.error-summary-wrap h3{font-size:.95rem;margin:0 0 8px}
+.rotation-learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rotation-card{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.rotation-card h3{font-size:.95rem;margin:0 0 12px}.rotation-card p{font-size:.83rem;color:var(--mute);margin:12px 0 0}.rotation-court{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:28px 8px 8px;border:1px solid var(--ink);position:relative;background:linear-gradient(to bottom,transparent 49.5%,#454b57 49.5%,#454b57 50.5%,transparent 50.5%)}.rotation-court:before{content:'NET';position:absolute;top:4px;left:0;right:0;text-align:center;font-size:.65rem;letter-spacing:.1em;color:var(--mute);font-weight:700}.rotation-position{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:62px;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--panel);min-width:0}.rotation-position small{font-size:.6rem;color:var(--mute);font-weight:800}.rotation-position strong{font-size:.7rem;overflow-wrap:anywhere}.rotation-position em{font-size:.58rem;color:var(--mute);font-style:normal;font-weight:750}.rotation-position.server-position{border:2px solid #f87171}.rotation-order{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}.rotation-order span{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;font-weight:800}.rotation-order b{color:var(--mute)}.rotation-note{margin-top:14px;border-left:3px solid var(--ink);padding:10px 12px;background:#f7f7f8;font-size:.85rem}
+@media(max-width:800px){.lineup-saved-controls{grid-template-columns:1fr 1fr}.rotation-learning-grid{grid-template-columns:1fr}.server-banner{grid-template-columns:1fr auto;gap:4px 10px}.server-kicker{grid-column:1/-1}#serverName{font-size:.95rem}.error-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.lineup-saved-controls{grid-template-columns:1fr}.match-court-grid{gap:4px}.match-court-player{padding:6px 4px}.match-court-player strong{font-size:.72rem}.match-roster-heading{align-items:flex-start;flex-direction:column}.server-banner{grid-template-columns:1fr}#serverPosition{white-space:normal}}
+
+nav .navhead{margin:14px 0 4px;padding-left:10px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+nav .navhead:first-child{margin-top:0}
+.sub-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}
+@media print{aside,button,.pills{display:none!important}body{display:block}main{padding:0;max-width:none}}
+
+.match-card{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--panel)}
+.match-card summary{display:grid;grid-template-columns:96px 1fr 48px 56px 84px 14px;gap:8px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
+.match-card summary::-webkit-details-marker{display:none}
+.match-card summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);justify-self:center}
+.match-card[open] summary::after{transform:rotate(-135deg)}
+.mdate{color:var(--mute);font-size:.85rem}
+.mopp{font-weight:600}
+.mscore{font-variant-numeric:tabular-nums}
+.mres{font-size:.8rem;font-weight:600;text-align:center;border-radius:99px;padding:1px 8px}
+.mres.win{background:rgba(34,197,94,.18);color:#86efac}
+.mres.loss{background:rgba(239,68,68,.18);color:#fca5a5}
+.mres.draw{background:#2d313a}
+.merr{color:var(--mute);font-size:.85rem;text-align:right}
+.match-body{border-top:1px solid var(--line);padding:12px 14px}
+.set-line{margin:0 0 10px;font-size:.9rem}
+.err-table th,.err-table td{vertical-align:top}
+.err-cat{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}
+.err-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);min-width:52px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:.82rem;background:var(--panel2)}
+@media(max-width:600px){.match-card summary{grid-template-columns:1fr auto auto}.mdate,.merr{grid-column:1/-1;text-align:left}.match-card summary::after{display:none}}
+
+/* Scoreboard theme */
+aside h1{color:var(--accent);letter-spacing:.04em}
+.court{background:var(--panel2)}
+.team-score>strong{font-size:3.4rem;color:var(--accent);letter-spacing:.02em}
+#setsScore{color:var(--accent)}
+@media(max-width:600px){.team-score>strong{font-size:2.6rem}}
+@media print{:root{--ink:#111;--mute:#555;--line:#ccc;--bg:#fff;--panel:#fff;--panel2:#f5f5f5;--accent:#111;--on-accent:#fff}}
+
+/* Polish pass */
+:root{--inset:#2b2f38}
+aside{background:#12141a;border-right:0}
+aside h1{font-size:1.15rem;margin:0 0 22px;padding-left:12px;display:flex;align-items:center}
+aside h1::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:10px}
+nav button{padding:9px 12px;border-radius:10px}
+nav button:hover{background:rgba(255,255,255,.05)}
+nav button[aria-current=page]{background:rgba(251,191,36,.14);color:var(--accent)}
+nav .navhead{margin:20px 0 6px;padding-left:12px}
+main{max-width:940px;padding:36px 40px}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 14px}
+.panel{background:var(--panel);border:0;border-radius:16px;padding:22px;margin-bottom:16px}
+.player-profile-panel{border:0}
+input,select,textarea{background:var(--inset);border:1px solid transparent;border-radius:10px;padding:9px 12px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:0}
+button.btn{border-radius:10px;padding:9px 16px}
+button.btn.alt,button.btn.del,.score-tap.secondary{background:var(--inset);border-color:transparent}
+button.btn.alt:hover{background:#343944}
+.slot,.match-card,.match-court-player,.rotation-card,.stat-action,.stat-player,.error-workflow,.practice-entry{background:var(--inset);border-color:transparent;border-radius:12px}
+.stat-action:not(.selected):hover,.stat-player:not(:disabled):hover{background:#343944}
+.pill{background:var(--inset);border-color:transparent;padding:7px 18px}
+.pill:hover{color:var(--ink)}
+#drillList .group{background:transparent;border:0;padding:0;margin:0}
+#drillList h2{font-size:1.2rem;margin:6px 0 12px}
+.drill{background:var(--panel);border-color:transparent;border-radius:14px;padding:14px 16px}
+.court{border:0;background:var(--panel2);border-radius:16px;padding:38px 16px 16px;overflow:hidden}
+.court::before{border-bottom:2px solid var(--accent)}
+th{border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid rgba(255,255,255,.05)}
+.stat-section-heading .eyebrow{display:none}
+.stat-section-heading h2{font-size:1rem}
+.match-card summary{padding:14px 16px}
+.match-body{border-top:1px solid rgba(255,255,255,.06)}
+.chip{background:var(--panel);border-color:transparent}
+button,.drill,.pill,.stat-action,.stat-player{transition:background .15s,color .15s,border-color .15s}
+@media(max-width:700px){
+  body{grid-template-columns:1fr}
+  aside{position:sticky;top:0;height:auto;z-index:20;padding:8px 10px;border-bottom:1px solid var(--line)}
+  aside h1{display:none}
+  nav{flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{white-space:nowrap;flex:none;padding:8px 14px}
+  nav .navhead{display:none}
+  main{padding:20px 14px}
+  .panel{padding:16px;border-radius:14px}
+}
+
+/* Courtside home, drill library and ability chart */
+.home-hero{padding:22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#282d36,#1c2027);margin-bottom:18px}.home-hero h2{font-size:1.65rem;margin:2px 0 6px}.home-hero p{color:var(--mute);margin:0}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-tile{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel);min-width:0}.home-tile small{display:block;color:var(--mute);font-size:.78rem}.home-tile strong{display:block;font-size:1.45rem;margin:4px 0}.home-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.home-action{flex:1;min-width:145px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:13px;cursor:pointer;font:inherit}.home-action b{display:block}.home-action span{font-size:.78rem;color:var(--mute)}
+.ability-layout{display:grid;grid-template-columns:minmax(230px,280px) 1fr;gap:20px;align-items:center;margin:12px 0 18px}.ability-chart{width:100%;max-width:270px;height:auto;display:block;overflow:visible}.ability-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ability-key{display:flex;align-items:center;gap:8px;font-size:.84rem}.ability-dot{width:10px;height:10px;border-radius:50%;flex:none}.ability-key strong{margin-left:auto;font-variant-numeric:tabular-nums}.drill-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.drill-favorites{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 18px;background:var(--panel2)}.drill-favorites h2{margin-bottom:10px}.drill-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.drill-actions button{font-size:.78rem;padding:5px 9px}.favorite-btn.active{color:var(--accent);border-color:var(--accent)}.drill-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0 18px}.drill-form label{min-width:0}.drill-form input,.drill-form select,.drill-form textarea{width:100%}.drill-form .wide{grid-column:1/-1}.game-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:14px}.game-hero h2{font-size:1.35rem;margin:0 0 4px}.game-hero p{margin:0;color:var(--mute)}.game-setup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.game-setup-grid label{min-width:0}.game-setup-grid input{width:100%}.game-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.game-shortcuts button{min-height:62px}.game-day-six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.game-day-six .starting-card{background:var(--panel2)}
+@media(max-width:600px){.home-grid{grid-template-columns:1fr 1fr}.ability-layout{grid-template-columns:1fr;justify-items:center}.ability-chart{max-width:300px}.ability-legend{width:100%}.game-setup-grid{grid-template-columns:1fr}.game-shortcuts{grid-template-columns:1fr}.drill-form{grid-template-columns:1fr}.drill-form .wide{grid-column:auto}}
+
+
+/* Court-first match stat entry */
+.match-court-roster .match-roster-heading,#matchCourtRoster,#matchBench{display:none!important}
+.court-picker-heading{align-items:flex-end;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.court-picker-heading h2{font-size:1.3rem;margin:0 0 4px}
+.court-picker-hint{margin:0;color:var(--mute);font-size:.82rem}
+.stat-players{display:block!important}
+.volleyball-court{position:relative;max-width:760px;margin:12px auto 18px;padding:48px 18px 36px;border:3px solid #f0c58f;border-radius:12px;background:linear-gradient(180deg,#dca96e 0%,#c98d50 100%);overflow:hidden;box-shadow:inset 0 0 0 5px rgba(255,255,255,.18)}
+.court-net{position:absolute;top:0;left:0;right:0;height:28px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 9px),#34465b;display:flex;justify-content:center;align-items:center;color:#fff;font-size:.68rem;font-weight:900;letter-spacing:.2em}
+.court-zone-label{position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:.58rem;font-weight:900;letter-spacing:.18em;text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}.front-zone{top:32px}.back-zone{bottom:8px}
+.court-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"p4 p3 p2" "p5 p6 p1";gap:10px;min-height:270px;padding-top:14px;padding-bottom:12px}
+.court-grid .court-slot:nth-child(1){grid-area:p4}.court-grid .court-slot:nth-child(2){grid-area:p3}.court-grid .court-slot:nth-child(3){grid-area:p2}.court-grid .court-slot:nth-child(4){grid-area:p5}.court-grid .court-slot:nth-child(5){grid-area:p6}.court-grid .court-slot:nth-child(6){grid-area:p1}
+.court-slot{min-width:0;min-height:94px;border:2px solid rgba(255,255,255,.88);border-radius:12px;background:rgba(248,250,252,.94);color:#172536;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+.court-slot small{font-size:.64rem;font-weight:800;letter-spacing:.08em;color:#566577}.court-slot strong{font-size:.92rem;line-height:1.2;overflow-wrap:anywhere}.court-slot span{font-size:.68rem;color:#566577}.court-slot.serving{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.35),0 2px 5px rgba(0,0,0,.12)}
+.court-slot:disabled{opacity:.58;cursor:default}.court-slot.empty-slot{background:rgba(255,255,255,.28);border:1px dashed rgba(255,255,255,.85);box-shadow:none;color:#fff}.court-slot.empty-slot small,.court-slot.empty-slot span{color:#fff}.court-midline{position:absolute;left:18px;right:18px;top:56%;border-top:3px solid rgba(255,255,255,.88);pointer-events:none}.court-midline span{position:absolute;right:5px;top:2px;color:#fff;font-size:.5rem;font-weight:900;letter-spacing:.12em;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.bench-picker{max-width:760px;margin:0 auto}.bench-picker h3{font-size:.9rem;margin:0 0 8px;color:var(--mute)}.bench-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+@media(max-width:600px){.volleyball-court{padding:48px 9px 34px}.court-grid{gap:6px;min-height:230px}.court-slot{min-height:82px;padding:7px 3px}.court-slot strong{font-size:.76rem}.court-slot small{font-size:.56rem}.court-slot span{font-size:.6rem}}
+
+</style>
+</head>
+<body>
+<aside>
+  <h1>Courtside</h1>
+  <nav id="tabs" aria-label="Main">
+    <button data-t="home">Home</button>
+    <p class="navhead">Plan</p>
+    <button data-t="roster">Roster</button>
+    <button data-t="drills">Drills</button>
+    <button data-t="practice">Practice planner</button>
+    <button data-t="board">Whiteboard</button>
+    <p class="navhead">Game day</p>
+    <button data-t="gameday">Game-day</button>
+    <button data-t="stats">Match stats</button>
+    <p class="navhead">Review</p>
+    <button data-t="analytics">Season analytics</button>
+  </nav>
+</aside>
+<main>
+
+<section id="home">
+  <div class="home-hero"><p class="eyebrow">COACH DASHBOARD</p><h2>Ready for the next rep?</h2><p>Your team, training and match-day essentials in one place.</p><div class="home-actions"><button class="btn" type="button" data-go="gameday">Prepare for game day</button><button class="btn alt" type="button" data-go="practice">Build a practice</button></div></div>
+  <div class="home-grid">
+    <div class="home-tile"><small>ROSTER</small><strong id="homePlayers">0</strong><span class="empty">Players on your team</span></div>
+    <div class="home-tile"><small>SEASON</small><strong id="homeRecord">0–0</strong><span class="empty">Wins and losses</span></div>
+    <div class="home-tile"><small>DRILL LIBRARY</small><strong id="homeDrills">0</strong><span class="empty">Available drills</span></div>
+    <div class="home-tile"><small>FAVORITES</small><strong id="homeFavorites">0</strong><span class="empty">Saved go-to drills</span></div>
+  </div>
+  <div class="panel" style="margin-top:22px"><h2>Quick access</h2><div class="home-actions"><button class="home-action" data-go="roster"><b>Team roster</b><span>Players and development</span></button><button class="home-action" data-go="drills"><b>Drill library</b><span>Find, save or create drills</span></button><button class="home-action" data-go="lineup"><b>Starting lineup</b><span>Set your six and rotations</span></button><button class="home-action" data-go="stats"><b>Live match stats</b><span>Track points and player actions</span></button></div></div>
+  <div class="panel"><h2>Upcoming game</h2><div id="homeGame" class="game-summary"></div><button class="btn alt" type="button" data-go="gameday" style="margin-top:12px">View game-day hub</button></div>
+</section>
+
+<section id="roster">
+  <div class="panel">
+    <h2>Add a player</h2>
+    <div class="row">
+      <label>Name<input id="pName" placeholder="Maya Lopez"></label>
+      <label>Number<input id="pNum" type="number" min="0" max="99" style="width:80px"></label>
+      <label>Position
+        <select id="pPos"><option>Outside hitter</option><option>Middle blocker</option><option>Setter</option><option>Opposite</option><option>Libero</option><option>Defensive specialist</option></select>
+      </label>
+      <button class="btn" id="addPlayer">Add player</button>
+    </div>
+  </div>
+  <div class="panel"><h2>Roster</h2><p class="empty roster-hint">Select a player to view their drill history and skill averages.</p><div id="rosterList"></div></div>
+  <div class="panel player-profile-panel" id="playerProfile" hidden aria-live="polite">
+    <div class="profile-heading"><div><p class="eyebrow">PLAYER DEVELOPMENT</p><h2 id="profileName">Player profile</h2><p class="empty" id="profileMeta"></p></div><button type="button" class="btn alt" id="closePlayerProfile">Close</button></div>
+    <h3 class="profile-subheading">Ability profile</h3><div class="ability-layout"><svg id="profileAbilityChart" class="ability-chart" viewBox="0 0 260 240" role="img" aria-label="Radar chart showing player ability levels across five volleyball skills"></svg><div id="profileAbilityLegend" class="ability-legend"></div></div><h3 class="profile-subheading">Skill averages</h3><div id="profileSkills" class="profile-skills"></div>
+    <h3 class="profile-subheading">Completed drills</h3><div id="profileDrills" class="profile-drills"></div>
+  </div>
+  <div class="panel"><h2>Backup and restore</h2><p class="empty">Save all your data to a file, or load a saved file to restore it.</p><div class="row"><button class="btn" id="exportData" type="button">Export data</button><button class="btn alt" id="importBtn" type="button">Import data</button><input id="importData" type="file" accept=".json,application/json" hidden></div><p class="empty" id="dataMsg" role="status"></p></div>
+</section>
+
+<section id="lineup" hidden>
+  <div class="panel">
+    <h2>Lineup and rotation</h2>
+    <p class="empty" id="lineupHint"></p>
+    <div class="lineup-saved-controls">
+      <label>Saved starting lineup<select id="savedLineupSelect"><option value="">Current lineup (unsaved)</option></select></label>
+      <label>Lineup name<input id="lineupName" placeholder="e.g. Strong serve receive"></label>
+      <button class="btn" id="saveLineup" type="button">Save lineup</button>
+      <button class="btn alt" id="deleteLineup" type="button">Delete selected</button>
+    </div>
+    <p class="empty" id="lineupMessage" role="status" aria-live="polite"></p>
+    <div class="court" id="court"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="rotate">Rotate clockwise</button>
+      <button class="btn alt" id="clearLineup">Clear lineup</button>
+    </div>
+    <p style="text-align:center">Rotation <b id="rotNum">1</b> of 6. The red outline marks the server (position 1).</p>
+  </div>
+</section>
+
+<section id="stats" hidden>
+  <div class="match-livebar panel">
+    <div class="match-live-heading">
+      <div>
+        <p class="eyebrow">LIVE MATCH</p>
+        <h2 id="statOpponentTitle">Courtside vs Opponent</h2>
+        <p class="empty" id="setStatus">Set 1 · First to 25, win by 2</p>
+      </div>
+      <div class="set-score" aria-label="Sets won"><span>SETS</span><strong id="setsScore">0 – 0</strong></div>
+    </div>
+    <div class="live-score" aria-live="polite">
+      <div class="team-score"><span>COURTSIDE</span><strong id="ourScore">0</strong><button class="score-tap" id="ourPoint" type="button">+ OUR POINT</button></div>
+      <div class="score-divider">—</div>
+      <div class="team-score"><span id="oppTeamLabel">OPPONENT</span><strong id="oppScore">0</strong><button class="score-tap secondary" id="oppPoint" type="button">+ OPPONENT POINT</button></div>
+    </div>
+    <div class="server-banner" id="serverBanner" aria-live="polite"><span class="server-kicker">NOW SERVING</span><strong id="serverName">Courtside · choose first server</strong><span id="serverPosition">Position 1</span></div>
+    <div class="row serve-controls"><label>First server<select id="firstServer"><option value="our">Courtside</option><option value="opp">Opponent</option></select></label><span class="empty">Set this before the first point. The court roster rotates automatically on side-out.</span></div>
+    <div class="match-utility">
+      <div id="setResults" class="set-results"></div>
+      <div class="utility-actions"><button class="btn alt" id="undoPoint" type="button">Undo point</button><button class="btn alt" id="resetMatch" type="button">Reset score</button><button class="btn alt" id="finishMatch" type="button">Save match</button></div>
+    </div>
+    <div class="match-court-roster panel-inner">
+      <div class="sub-bar"><label>Sub out<select id="subOut"></select></label><label>Sub in<select id="subIn"></select></label><button class="btn alt" id="doSub" type="button">Substitute</button></div>
+      <p class="empty" id="subMsg" role="status" aria-live="polite"></p>
+    </div>
+    <details class="match-settings">
+      <summary>Match details and settings</summary>
+      <div class="row match-fields">
+        <label>Opponent<input id="statOpponent" placeholder="Opponent"></label>
+        <label>Match date<input id="statMatchDate" type="date"></label>
+        <label>Format<select id="matchFormat"><option value="3">Best of 3</option><option value="5" selected>Best of 5</option></select></label>
+      </div>
+    </details>
+    <p class="empty" id="matchMessage" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-entry panel">
+    <div class="stat-section-heading">
+      <div><p class="eyebrow">STEP 1</p><h2>What happened?</h2></div>
+      <p class="stat-instruction">Choose an action, then tap the player on the court.</p>
+    </div>
+    <div id="statActions" class="stat-actions" aria-label="Choose a match action"></div>
+    <div id="errorWorkflow" class="error-workflow" hidden>
+      <div class="error-step"><p class="eyebrow">ERROR STEP 1</p><h3>What kind of play was it?</h3><div id="errorCategories" class="error-choice-grid"></div></div>
+      <div class="error-step"><p class="eyebrow">ERROR STEP 2</p><h3>Which error occurred?</h3><div id="errorTypes" class="error-choice-grid"></div></div>
+    </div>
+    <div class="stat-section-heading player-heading court-picker-heading">
+      <div><p class="eyebrow">STEP 2 · COURT VIEW</p><h2>Tap the player who made the play</h2><p class="court-picker-hint">Front row is nearest the net. Back row is nearest the baseline.</p></div>
+      <p id="statPrompt" class="stat-instruction" role="status" aria-live="polite">Select an action above to begin.</p>
+    </div>
+    <div id="statPlayers" class="stat-players" aria-label="Interactive volleyball court and player selection"></div>
+    <div class="stat-footer">
+      <div class="last-event" id="lastStatEvent" aria-live="polite">No stats recorded yet.</div>
+      <div class="utility-actions"><button class="btn alt" id="undoStat" type="button">Undo last stat</button><button class="btn alt" id="resetStats" type="button">Reset stats</button></div>
+    </div>
+  </div>
+  <details class="panel totals-details" open>
+    <summary>Game summary · player stats and errors</summary>
+    <div id="statTotals"></div>
+    <div class="error-summary-wrap"><h3>Player error breakdown</h3><div id="errorSummary"></div></div>
+  </details>
+</section>
+
+<section id="rotations" hidden>
+  <div class="panel">
+    <h2>Volleyball rotations</h2>
+    <p class="empty">Learn the six court positions, the clockwise rotation order, and where players begin before serve and serve receive.</p>
+    <div class="rotation-learning-grid">
+      <article class="rotation-card">
+        <h3>1. Know the six positions</h3>
+        <div class="rotation-court" id="rotationPositionCourt"></div>
+        <p><strong>Front row:</strong> positions 4, 3, 2. <strong>Back row:</strong> positions 5, 6, 1. Position 1 is the right-back serving position.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>2. Rotation order</h3>
+        <div class="rotation-order"><span>1</span><b>→</b><span>6</span><b>→</b><span>5</span><b>→</b><span>4</span><b>→</b><span>3</span><b>→</b><span>2</span><b>→</b><span>1</span></div>
+        <p>When your team wins a rally while receiving serve, everyone moves one position clockwise. The player moving from position 2 moves to position 1 and serves.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>3. When your team is serving</h3>
+        <div class="rotation-court rotation-serve" id="rotationServeCourt"></div>
+        <p>The server starts in position 1, behind the end line. The other players hold their rotational order until the serve is contacted, then move into their defensive base positions.</p>
+      </article>
+      <article class="rotation-card">
+        <h3>4. When your team is receiving serve</h3>
+        <div class="rotation-court rotation-receive" id="rotationReceiveCourt"></div>
+        <p>This is an example three-passer setup: back-row players prepare to pass while the setter and front-row attackers prepare to transition. Players must keep legal rotational order until the server contacts the ball; after contact, they can move to their assigned base positions.</p>
+      </article>
+    </div>
+    <div class="rotation-note"><strong>Remember:</strong> A team does not rotate after every point. It rotates only when it wins the right to serve from the receiving position. A point scored while already serving does not cause a rotation.</div>
+    <div class="row" style="margin-top:14px"><button class="btn alt" id="rotationsToLineup" type="button">Practice with my lineup</button></div>
+  </div>
+</section>
+
+<section id="drills" hidden>
+  <div class="drill-toolbar"><div><p class="eyebrow">TRAINING LIBRARY</p><h2 style="margin:0">Find the right rep</h2></div><button class="btn" type="button" id="toggleDrillForm">+ Add a drill</button></div>
+  <div id="drillFormWrap" hidden><form class="drill-form" id="newDrillForm"><label>Drill name<input id="newDrillName" required maxlength="70" placeholder="e.g. Cross-court pepper"></label><label>Skill<select id="newDrillSkill"></select></label><label>Level<select id="newDrillLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label>Players needed<input id="newDrillPlayers" value="Any" maxlength="20"></label><label class="wide">Description<textarea id="newDrillDescription" rows="3" required placeholder="What players do and what the drill develops"></textarea></label><div class="wide row"><button class="btn" type="submit">Save drill</button><button class="btn alt" type="button" id="cancelDrillForm">Cancel</button></div></form></div>
+  <div class="panel"><div class="row"><label>Search<input id="dSearch" placeholder="Search drills"></label></div></div>
+  <div class="pills" id="drillPills" role="tablist" aria-label="Skills"></div>
+  <div id="drillList"></div>
+</section>
+
+<section id="board" hidden>
+  <div class="panel">
+    <h2>Whiteboard</h2>
+    <p class="empty" id="boardHint" style="margin-bottom:10px"></p>
+    <div class="legend" id="legend"></div>
+    <div class="board" id="boardWrap"><canvas id="cv" width="720" height="440"></canvas><div id="dots"></div></div>
+    <div class="row" style="margin-top:12px" id="boardTools"></div>
+  </div>
+</section>
+
+<section id="gameday" hidden>
+  <div class="game-hero"><div><p class="eyebrow">MATCH CENTER</p><h2 id="gameHeroTitle">Game-day hub</h2><p id="gameHeroSub">Set the match details, confirm your six, then start tracking.</p></div><button class="btn" id="goStats">Start live match</button></div>
+  <div class="panel"><h2>Match details</h2><div class="game-setup-grid"><label>Opponent<input id="gameOpponent" placeholder="Opponent name"></label><label>Date<input id="gameDate" type="date"></label><label>Location<input id="gameLocation" placeholder="Gym or venue"></label></div><div class="row" style="margin-top:12px"><button class="btn alt" id="saveGameInfo">Save match details</button><button class="btn alt" id="printSheet">Print game sheet</button></div></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Starting six</h2><button class="btn alt" type="button" data-go="lineup">Edit lineup</button></div><div id="gameStartingSix" class="game-day-six" style="margin-top:12px"></div></div>
+  <div class="panel"><h2>Match-day shortcuts</h2><div class="game-shortcuts"><button class="home-action" type="button" data-go="lineup"><b>Review lineup & rotation</b><span>Check court positions before warm-up</span></button><button class="home-action" type="button" data-go="stats"><b>Open live match stats</b><span>Score points and record player actions</span></button></div></div>
+</section>
+<section id="practice" hidden>
+  <div class="panel">
+    <h2>Practice planner</h2>
+    <div class="row">
+      <label>Date<input id="practiceDate" type="date"></label>
+      <label>Duration (minutes)<input id="practiceDuration" type="number" min="15" max="240" value="90"></label>
+      <label>Focus<select id="practiceFocus"><option>Ball control</option><option>Serving</option><option>Serve receive</option><option>Setting</option><option>Hitting</option><option>Blocking</option><option>Defense</option><option>Team systems</option></select></label>
+    </div>
+    <label style="margin-top:12px">Practice notes<textarea id="practiceNotes" rows="3" placeholder="Goals, reminders, or coaching points"></textarea></label>
+    <h3 style="font-size:.95rem;margin:18px 0 8px">Choose drills</h3>
+    <div id="practiceDrills" class="practice-drills"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="savePractice">Save practice</button><button class="btn alt" id="clearPractice">Clear plan</button></div>
+    <p class="empty" id="practiceMessage" role="status"></p>
+  </div>
+  <div class="panel"><h2>Saved practice</h2><div id="savedPractice"></div></div>
+</section>
+<section id="analytics" hidden>
+  <div class="panel"><h2>Simulated season</h2><p class="empty">Fill the app with a practice season: 10 matches, player stats, drill ratings, and practices. Handy for trying out the analytics.</p><div class="row"><button class="btn" id="loadSim" type="button">Load simulated season</button><button class="btn alt" id="clearSim" type="button">Clear simulated season</button></div><p class="empty" id="simMsg" role="status" aria-live="polite"></p></div>
+  <div class="panel"><h2>Season overview</h2><div id="seasonOverview" class="metric-grid"></div></div>
+  <div class="panel"><h2>Match history</h2><div id="seasonHistory"></div></div>
+  <div class="panel"><h2>Player totals</h2><div id="seasonPlayerStats"></div></div>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STAT_KEYS = [['kill','Kill',0],['ace','Ace',0],['block','Block',0],['dig','Dig',0],['assist','Assist',0],['error','Error',1]];
+
+let state = {players:[], customDrills:[], hiddenDrills:[], favoriteDrills:[], gameInfo:{}, practicePlans:[], seasonMatches:[], lineup:[null,null,null,null,null,null], rot:0, stats:{}, history:[], board:{}, strokes:[], ratings:{}, savedLineups:[], activeLineupId:null, errorEvents:[]};
+try { const s = JSON.parse(localStorage.getItem('courtside')); if (s) state = Object.assign(state, s); } catch(e){}
+state.savedLineups = state.savedLineups || [];
+state.errorEvents = state.errorEvents || [];
+state.customDrills = state.customDrills || []; state.hiddenDrills = state.hiddenDrills || []; state.favoriteDrills = state.favoriteDrills || []; state.gameInfo = state.gameInfo || {}; state.practicePlans = state.practicePlans || []; state.seasonMatches = state.seasonMatches || [];
+const save = () => { try { localStorage.setItem('courtside', JSON.stringify(state)); } catch(e){} };
+const player = id => state.players.find(p => p.id === id);
+
+/* ---------- Tabs ---------- */
+const TABS = [['home','Home'],['roster','Roster'],['gameday','Game-day'],['lineup','Lineup'],['rotations','Rotations'],['stats','Match stats'],['practice','Practice planner'],['drills','Drills'],['board','Whiteboard'],['analytics','Season analytics']];
+function showTab(id){
+  TABS.forEach(([t]) => $('#'+t).hidden = t !== id);
+  document.body.classList.toggle('stats-active', id === 'stats');
+  keepAwake(id === 'stats');
+  document.querySelectorAll('#tabs button[data-t]').forEach(b => b.setAttribute('aria-current', b.dataset.t === id ? 'page' : 'false'));
+  if (id==='home') renderHome();
+  if (id==='lineup') renderLineup();
+  if (id==='rotations') renderRotations();
+  if (id==='stats') renderStats();
+  if (id==='board') renderBoard();
+  if (id==='gameday') renderGameDay();
+  if (id==='practice') renderPractice();
+  if (id==='analytics') renderAnalytics();
+}
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t) showTab(b.dataset.t);
+  if (b.dataset.g){
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', open);
+    $('#sub-'+b.dataset.g).hidden = !open;
+  }
+});
+document.addEventListener('click', e => { const b=e.target.closest('[data-go]'); if(b) showTab(b.dataset.go); });
+
+/* ---------- Roster ---------- */
+const POSITIONS = ['Outside hitter','Middle blocker','Setter','Opposite','Libero','Defensive specialist'];
+let editId = null;
+let selectedRosterPlayer = null;
+function renderRoster(){
+  const el = $('#rosterList');
+  if (!state.players.length){ el.innerHTML = '<p class="empty">No players yet. Add your first player above.</p>'; $('#playerProfile').hidden = true; return; }
+  const sorted = [...state.players].sort((a,b) => (a.num??999)-(b.num??999));
+  el.innerHTML = '<table><tr><th>#</th><th>Name</th><th>Position</th><th></th></tr>' + sorted.map(p => p.id === editId
+    ? `<tr><td><input data-f="num" type="number" min="0" max="99" value="${esc(p.num ?? '')}" style="width:70px" aria-label="Number"></td>
+       <td><input data-f="name" value="${esc(p.name)}" aria-label="Name"></td>
+       <td><select data-f="pos" aria-label="Position">${POSITIONS.map(o => `<option ${o===p.pos?'selected':''}>${o}</option>`).join('')}</select></td>
+       <td><div class="row" style="flex-wrap:nowrap"><button class="btn" data-save="${p.id}">Save</button><button class="btn alt" data-cancel="1">Cancel</button></div></td></tr>`
+    : `<tr class="roster-player-row"><td>${esc(p.num ?? '')}</td><td><button type="button" class="player-name-link" data-profile="${p.id}" aria-label="View ${esc(p.name)}'s drill history and skill averages">${esc(p.name)}</button></td><td>${esc(p.pos)}</td>
+       <td><div class="row" style="flex-wrap:nowrap"><button class="btn alt" data-edit="${p.id}">Edit</button><button class="btn del" data-del="${p.id}">Remove</button></div></td></tr>`
+  ).join('') + '</table>';
+  if (editId) el.querySelector('[data-f=name]').focus();
+  if (selectedRosterPlayer && player(selectedRosterPlayer)) renderPlayerProfile(selectedRosterPlayer);
+  else $('#playerProfile').hidden = true;
+}
+
+// A player is listed as having completed a drill when a coach has entered their 1–10 drill rating.
+// Receiving and Ball Control drill ratings are grouped into Defense for the requested skill summary.
+const PROFILE_SKILLS = [
+  {name:'Hitting', categories:['Hitting']},
+  {name:'Setting', categories:['Setting']},
+  {name:'Defense', categories:['Defense','Receiving','Ball Control']},
+  {name:'Serving', categories:['Serving']},
+  {name:'Blocking', categories:['Blocking']}
+];
+function getPlayerDrillRecords(id){
+  return DRILLS.map((d, idx) => {
+    const rating = state.ratings[d[0]] && state.ratings[d[0]][id];
+    return rating ? {name:d[0], category:d[1], rating, index:idx} : null;
+  }).filter(Boolean);
+}
+function renderPlayerProfile(id){
+  const p = player(id);
+  if (!p) { $('#playerProfile').hidden = true; return; }
+  selectedRosterPlayer = id;
+  const records = getPlayerDrillRecords(id);
+  $('#profileName').textContent = `${p.num != null ? '#'+p.num+' · ' : ''}${p.name}`;
+  $('#profileMeta').textContent = p.pos || 'Player';
+  const chartColors = ['#f87171','#60a5fa','#34d399','#fbbf24','#a78bfa'];
+  const chartData = PROFILE_SKILLS.map((skill,i)=>{const values=records.filter(r=>skill.categories.includes(r.category)).map(r=>r.rating);return {name:skill.name,value:values.length?values.reduce((a,b)=>a+b,0)/values.length:0,count:values.length,color:chartColors[i]};});
+  // Radar/spider chart: each spoke is a skill, scored from 0–10 using drill-rating averages.
+  const cx=130, cy=119, radius=76;
+  const pointAt=(value,index,r=radius)=>{const angle=(-90+index*360/chartData.length)*Math.PI/180;const rr=r*(value/10);return [cx+Math.cos(angle)*rr,cy+Math.sin(angle)*rr];};
+  const ring=(score)=>chartData.map((_,i)=>{const [x,y]=pointAt(score,i);return `${x.toFixed(1)},${y.toFixed(1)}`;}).join(' ');
+  const grid=[2,4,6,8,10].map(score=>`<polygon points="${ring(score)}" fill="none" stroke="#687080" stroke-opacity="${score===10?'.65':'.32'}" stroke-width="${score===10?1.1:.7}"/>`).join('');
+  const axes=chartData.map((item,i)=>{const [x,y]=pointAt(10,i);return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#687080" stroke-opacity=".55" stroke-width=".8"/>`;}).join('');
+  const values=chartData.map((item,i)=>pointAt(item.value,i));
+  const polygon=values.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const dots=values.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${chartData[i].color}" stroke="#101820" stroke-width="1"/>`).join('');
+  const labels=chartData.map((item,i)=>{const [x,y]=pointAt(10,i,99);const anchor=x<cx-12?'end':x>cx+12?'start':'middle';const dy=y<cy-55?'-2':y>cy+55?'11':'4';return `<text x="${x.toFixed(1)}" y="${(y+Number(dy)).toFixed(1)}" text-anchor="${anchor}" fill="#c5cad3" font-size="9" font-weight="600">${item.name.toUpperCase()}</text>`;}).join('');
+  const scaleLabels=[2,4,6,8,10].map(score=>`<text x="${cx+4}" y="${(cy-radius*score/10+3).toFixed(1)}" fill="#8c94a2" font-size="7">${score}</text>`).join('');
+  $('#profileAbilityChart').innerHTML=`${grid}${axes}<polygon points="${polygon}" fill="#34d399" fill-opacity=".24" stroke="#34d399" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}${scaleLabels}`;
+  $('#profileAbilityLegend').innerHTML=chartData.map(x=>`<div class="ability-key"><i class="ability-dot" style="background:${x.color}"></i><span>${x.name}</span><strong>${x.count?x.value.toFixed(1):'—'}</strong></div>`).join('');
+  $('#profileSkills').innerHTML = PROFILE_SKILLS.map(skill => {
+    const scores = records.filter(r => skill.categories.includes(r.category)).map(r => r.rating);
+    const avg = scores.length ? (scores.reduce((sum,n)=>sum+n,0)/scores.length).toFixed(1) : '—';
+    const count = scores.length;
+    return `<div class="profile-skill"><span>${skill.name}</span><strong>${avg}<small>${count ? ` / 10 · ${count} ${count===1?'drill':'drills'}` : 'No ratings'}</small></strong></div>`;
+  }).join('');
+  $('#profileDrills').innerHTML = records.length
+    ? records.map(r => `<div class="profile-drill"><div><strong>${esc(r.name)}</strong><small>${esc(r.category)}</small></div><strong class="profile-rating">${r.rating}/10</strong></div>`).join('')
+    : '<p class="empty">No completed drills recorded yet. Open a drill in the Drills tab and enter a 1–10 rating for this player to add it to their history.</p>';
+  $('#playerProfile').hidden = false;
+}
+$('#closePlayerProfile').addEventListener('click', () => {
+  selectedRosterPlayer = null;
+  $('#playerProfile').hidden = true;
+});
+$('#addPlayer').onclick = () => {
+  const name = $('#pName').value.trim();
+  if (!name){ $('#pName').focus(); return; }
+  const n = $('#pNum').value;
+  state.players.push({id:'p'+Date.now(), name, num: n === '' ? null : +n, pos: $('#pPos').value});
+  $('#pName').value = ''; $('#pNum').value = '';
+  save(); renderRoster(); renderHome(); $('#pName').focus();
+};
+function saveEdit(id, row){
+  const name = row.querySelector('[data-f=name]').value.trim();
+  if (!name){ row.querySelector('[data-f=name]').focus(); return; }
+  const n = row.querySelector('[data-f=num]').value;
+  const p = player(id);
+  p.name = name; p.num = n === '' ? null : +n; p.pos = row.querySelector('[data-f=pos]').value;
+  editId = null; save(); renderRoster(); renderHome();
+}
+$('#rosterList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.profile){ renderPlayerProfile(d.profile); }
+  else if (d.edit){ editId = d.edit; renderRoster(); renderHome(); }
+  else if (d.cancel){ editId = null; renderRoster(); renderHome(); }
+  else if (d.save){ saveEdit(d.save, b.closest('tr')); }
+  else if (d.del){
+    const id = d.del;
+    state.players = state.players.filter(p => p.id !== id);
+    state.lineup = state.lineup.map(x => x === id ? null : x);
+    delete state.stats[id]; delete state.board[id]; Object.values(state.ratings).forEach(r => delete r[id]);
+    state.errorEvents=(state.errorEvents||[]).filter(ev=>ev.playerId!==id);
+    state.savedLineups=(state.savedLineups||[]).map(l=>({...l,lineup:l.lineup.map(x=>x===id?null:x)}));
+    if (editId === id) editId = null;
+    if (selectedRosterPlayer === id) selectedRosterPlayer = null;
+    save(); renderRoster(); renderHome();
+  }
+});
+$('#rosterList').addEventListener('keydown', e => {
+  const row = e.target.closest('tr');
+  if (!row || !editId) return;
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); saveEdit(editId, row); }
+  if (e.key === 'Escape'){ editId = null; renderRoster(); renderHome(); }
+});
+
+/* ---------- Lineup ---------- */
+// Slots are indexed 0-5 for positions 1-6. Court shows front row 4,3,2 and back row 5,6,1.
+const ORDER = [3,2,1,4,5,0];
+function renderLineup(){
+  $('#lineupHint').textContent = state.players.length ? 'Pick a player for each position. Save named starting sixes so you can switch between formations.' : 'Add players on the Roster tab first.';
+  const opts = id => '<option value="">Empty</option>' + state.players.map(p => `<option value="${p.id}" ${p.id===id?'selected':''}>${esc(p.num!=null?'#'+p.num+' ':'')}${esc(p.name)}</option>`).join('');
+  $('#court').innerHTML = ORDER.map(i => `<div class="slot ${i===0?'server':''}"><b>Position ${i+1}</b><div class="ldot">${state.lineup[i] && player(state.lineup[i]) ? dotHTML(player(state.lineup[i])) : '<span class="circ none"></span>'}</div><select data-slot="${i}" aria-label="Position ${i+1}">${opts(state.lineup[i])}</select></div>`).join('');
+  $('#rotNum').textContent = state.rot + 1;
+  const select=$('#savedLineupSelect');
+  select.innerHTML='<option value="">Current lineup (unsaved)</option>'+state.savedLineups.map(l=>`<option value="${esc(l.id)}" ${l.id===state.activeLineupId?'selected':''}>${esc(l.name)}</option>`).join('');
+  $('#deleteLineup').disabled=!state.activeLineupId;
+}
+function renderRotations(){
+  const labels = [1,2,3,4,5,6];
+  const makeCourt = (target,mode) => {
+    const lineup=state.lineup;
+    target.innerHTML=ORDER.map(pos=>{
+      const p=player(lineup[pos]);
+      const role=mode==='receive' ? (pos===0||pos===4||pos===5?'PASS':'FRONT') : (pos===0?'SERVER':'READY');
+      return `<div class="rotation-position ${pos===0?'server-position':''}"><small>POS ${pos+1}</small><strong>${p?esc(p.num!=null?'#'+p.num+' '+p.name:p.name):'Position '+(pos+1)}</strong><em>${role}</em></div>`;
+    }).join('');
+  };
+  makeCourt($('#rotationPositionCourt'),'normal');
+  makeCourt($('#rotationServeCourt'),'serve');
+  makeCourt($('#rotationReceiveCourt'),'receive');
+}
+$('#savedLineupSelect').addEventListener('change',e=>{
+  const saved=state.savedLineups.find(l=>l.id===e.target.value);
+  if(!saved){state.activeLineupId=null;save();renderLineup();return;}
+  state.lineup=[...saved.lineup];state.rot=0;state.activeLineupId=saved.id;
+  save();renderLineup();renderRotations();renderMatch();$('#lineupMessage').textContent=`Loaded ${saved.name}.`;
+});
+$('#saveLineup').onclick=()=>{
+  const name=$('#lineupName').value.trim();
+  if(!name){$('#lineupMessage').textContent='Enter a name for this starting lineup.';$('#lineupName').focus();return;}
+  if(state.lineup.filter(Boolean).length!==6 || new Set(state.lineup.filter(Boolean)).size!==6){$('#lineupMessage').textContent='Assign six different players before saving a starting lineup.';return;}
+  const id='lineup-'+Date.now();
+  state.savedLineups.push({id,name,lineup:[...state.lineup]});state.activeLineupId=id;
+  save();renderLineup();$('#lineupName').value='';$('#lineupMessage').textContent=`Saved ${name}.`;
+};
+$('#deleteLineup').onclick=()=>{
+  if(!state.activeLineupId)return;
+  state.savedLineups=state.savedLineups.filter(l=>l.id!==state.activeLineupId);state.activeLineupId=null;
+  save();renderLineup();$('#lineupMessage').textContent='Saved lineup deleted. Current court lineup was left unchanged.';
+};
+$('#rotationsToLineup').onclick=()=>showTab('lineup');
+$('#court').addEventListener('change', e => {
+  if (e.target.dataset.slot === undefined) return;
+  const v = e.target.value || null;
+  if (v) state.lineup = state.lineup.map(x => x === v ? null : x);
+  state.lineup[+e.target.dataset.slot] = v;
+  save(); renderLineup();renderRotations();renderMatch();
+});
+$('#rotate').onclick = () => {
+  const o = state.lineup;
+  state.lineup = [o[1],o[2],o[3],o[4],o[5],o[0]];
+  state.rot = (state.rot + 1) % 6;
+  save(); renderLineup();renderRotations();renderMatch();
+};
+$('#clearLineup').onclick = () => { state.lineup = [null,null,null,null,null,null]; state.rot = 0; state.activeLineupId=null; save(); renderLineup();renderRotations();renderMatch(); };
+
+/* ---------- Match stats: action-first courtside entry ---------- */
+const STAT_ACTIONS = [
+  ['kill','KILL','Attack winner'],
+  ['ace','ACE','Service winner'],
+  ['block','BLOCK','Stuff or solo block'],
+  ['dig','DIG','Defensive save'],
+  ['assist','ASSIST','Set leading to a kill'],
+  ['error','ERROR','Player error']
+];
+let selectedStatAction = null;
+let selectedErrorCategory = null;
+let selectedErrorType = null;
+const ERROR_TYPES = {
+  Kill:['Attack out','Attack into net','Hit blocked out','Illegal back-row attack'],
+  Ace:['Serve out','Serve into net','Foot fault','Wrong server'],
+  Dig:['Shanked pass','Dig out of bounds','Free-ball control error','Coverage error'],
+  Block:['Net touch','Over-the-net fault','Block out','Blocking assignment error'],
+  Assist:['Double contact','Lift / carry','Set out of bounds','Poor set location']
+};
+const getStat = (id,k) => (state.stats[id] && state.stats[id][k]) || 0;
+function statPlayerLabel(p){ return `${p.num != null ? '#'+p.num+' ' : ''}${p.name}`; }
+function renderErrorWorkflow(){
+  const wrap=$('#errorWorkflow');
+  wrap.hidden=selectedStatAction!=='error';
+  if(selectedStatAction!=='error')return;
+  $('#errorCategories').innerHTML=['Kill','Ace','Dig','Block','Assist'].map(c=>`<button type="button" class="error-choice ${selectedErrorCategory===c?'selected':''}" data-error-category="${c}">${c}</button>`).join('');
+  $('#errorTypes').innerHTML=selectedErrorCategory ? ERROR_TYPES[selectedErrorCategory].map(t=>`<button type="button" class="error-choice ${selectedErrorType===t?'selected':''}" data-error-type="${esc(t)}">${esc(t)}</button>`).join('') : '<p class="empty">Choose a play category first.</p>';
+}
+function renderErrorSummary(){
+  const rows=state.players.map(p=>{
+    const events=(state.errorEvents||[]).filter(ev=>ev.playerId===p.id);
+    const detail=events.length?events.map(ev=>`${ev.category}: ${ev.type}`).reduce((acc,x)=>{acc[x]=(acc[x]||0)+1;return acc;},{}):{};
+    const text=Object.entries(detail).map(([label,n])=>`${label}${n>1?' ×'+n:''}`).join(' · ');
+    return `<tr><td>${esc(statPlayerLabel(p))}</td><td>${events.length}</td><td>${text?esc(text):'<span class="empty">—</span>'}</td></tr>`;
+  });
+  $('#errorSummary').innerHTML=rows.length?`<div class="totals-scroll"><table><tr><th>Player</th><th>Errors</th><th>Error details</th></tr>${rows.join('')}</table></div>`:'<p class="empty">No players on the roster.</p>';
+}
+function renderStats(){
+  const actionEl = $('#statActions');
+  const playerEl = $('#statPlayers');
+  if (!state.players.length){ actionEl.innerHTML='<p class="empty">Add players on the Roster tab before recording stats.</p>';playerEl.innerHTML='';$('#statPrompt').textContent='Your roster will appear here.';$('#statTotals').innerHTML='';$('#matchCourtRoster').innerHTML='';$('#matchBench').innerHTML='';renderErrorWorkflow();renderErrorSummary();return; }
+  actionEl.innerHTML=STAT_ACTIONS.map(([key,label,help])=>`<button type="button" class="stat-action ${selectedStatAction===key?'selected':''}" data-stat-action="${key}" aria-pressed="${selectedStatAction===key}"><strong>${label}</strong><span>${help}</span></button>`).join('');
+  const activeIds=state.lineup.filter(id=>id&&player(id));
+  const onCourt=ORDER.map(pos=>({pos,id:state.lineup[pos]})).filter(x=>x.id&&player(x.id));
+  $('#matchCourtRoster').innerHTML=onCourt.length?onCourt.map(({pos,id})=>{const p=player(id);return `<div class="match-court-player ${pos===0&&match.servingSide==='our'?'is-server':''}"><small>POS ${pos+1}${pos===0&&match.servingSide==='our'?' · SERVER':''}</small><strong>${esc(statPlayerLabel(p))}</strong></div>`;}).join(''):'<p class="empty">Choose a saved or current starting six in the Lineup tab.</p>';
+  const bench=state.players.filter(p=>!activeIds.includes(p.id)).sort((a,b)=>(a.num??999)-(b.num??999));
+  $('#matchBench').innerHTML=bench.length?`<span>BENCH</span> ${bench.map(p=>`<b>${esc(statPlayerLabel(p))}</b>`).join('')}`:'<span>BENCH</span> <b>—</b>';
+  $('#subOut').innerHTML=onCourt.map(({pos,id})=>`<option value="${pos}">Pos ${pos+1} · ${esc(statPlayerLabel(player(id)))}</option>`).join('');
+  $('#subIn').innerHTML=bench.map(p=>`<option value="${p.id}">${esc(statPlayerLabel(p))}</option>`).join('');
+  const ordered=[];onCourt.forEach(({id})=>{const p=player(id);if(p&&!ordered.some(x=>x.id===id))ordered.push(p);});bench.forEach(p=>ordered.push(p));
+  const ready=selectedStatAction && (selectedStatAction!=='error'||(selectedErrorCategory&&selectedErrorType));
+  const courtSlots=ORDER.map(pos=>{
+    const p=player(state.lineup[pos]);
+    if(!p)return `<div class="court-slot empty-slot" aria-label="Position ${pos+1} is empty"><small>POS ${pos+1}</small><span>—</span></div>`;
+    const total=STAT_KEYS.reduce((n,[k])=>n+getStat(p.id,k),0);
+    const server=pos===0&&match.servingSide==='our';
+    return `<button type="button" class="court-slot ${server?'serving':''}" data-stat-player="${p.id}" ${ready?'':'disabled'} aria-label="Select ${esc(p.name)}, position ${pos+1}"><small>POS ${pos+1}${server?' · SERVING':''}</small><strong>${p.num!=null?'#'+esc(p.num)+' ':''}${esc(p.name)}</strong><span>${total} actions</span></button>`;
+  }).join('');
+  const benchButtons=bench.map(p=>{
+    const total=STAT_KEYS.reduce((n,[k])=>n+getStat(p.id,k),0);
+    return `<button type="button" class="stat-player bench-player" data-stat-player="${p.id}" ${ready?'':'disabled'}><span class="player-number">${p.num!=null?'#'+esc(p.num):'—'}</span><strong>${esc(p.name)}</strong><small>Bench · ${total} recorded</small></button>`;
+  }).join('');
+  playerEl.innerHTML=`<div class="volleyball-court" aria-label="Interactive volleyball court"><div class="court-net"><span>NET</span></div><div class="court-zone-label front-zone">FRONT ROW</div><div class="court-grid">${courtSlots}</div><div class="court-midline"><span>ATTACK LINE</span></div><div class="court-zone-label back-zone">BACK ROW</div></div>${bench.length?`<div class="bench-picker"><h3>Bench · tap a player to record their action</h3><div class="bench-picker-grid">${benchButtons}</div></div>`:''}`;
+  let prompt='Select an action above to begin.';
+  if(selectedStatAction==='error')prompt=selectedErrorCategory?(selectedErrorType?`Now tap the player responsible for: ${selectedErrorType}.`:`Choose the specific ${selectedErrorCategory.toLowerCase()} error.`):'Choose the play category, then the specific error.';
+  else if(selectedStatAction)prompt=`Now tap the player who recorded the ${STAT_ACTIONS.find(a=>a[0]===selectedStatAction)[1].toLowerCase()}.`;
+  $('#statPrompt').textContent=prompt;
+  const last=state.history[state.history.length-1];
+  $('#lastStatEvent').textContent=last?`Last recorded: ${statPlayerLabel(player(last[0])||{name:'Unknown'})} · ${last[1]==='error'?(last[2]+' error · '+last[3]):(STAT_KEYS.find(k=>k[0]===last[1])?.[1]||'Stat')}`:'No stats recorded yet.';
+  $('#statTotals').innerHTML='<div class="totals-scroll"><table><tr><th>Player</th>'+STAT_KEYS.map(k=>`<th>${k[1]}</th>`).join('')+'<th>Total</th></tr>'+state.players.map(p=>`<tr><td>${esc(statPlayerLabel(p))}</td>${STAT_KEYS.map(([k])=>`<td>${getStat(p.id,k)}</td>`).join('')}<td><strong>${STAT_KEYS.reduce((n,[k])=>n+getStat(p.id,k),0)}</strong></td></tr>`).join('')+'</table></div>';
+  renderErrorWorkflow();renderErrorSummary();renderMatch();
+}
+$('#statActions').addEventListener('click',e=>{
+  const b=e.target.closest('[data-stat-action]');if(!b)return;
+  selectedStatAction=b.dataset.statAction;selectedErrorCategory=null;selectedErrorType=null;renderStats();
+});
+$('#errorCategories').addEventListener('click',e=>{
+  const b=e.target.closest('[data-error-category]');if(!b)return;
+  selectedErrorCategory=b.dataset.errorCategory;selectedErrorType=null;renderStats();
+});
+$('#errorTypes').addEventListener('click',e=>{
+  const b=e.target.closest('[data-error-type]');if(!b)return;
+  selectedErrorType=b.dataset.errorType;renderStats();
+});
+$('#statPlayers').addEventListener('click',e=>{
+  const b=e.target.closest('[data-stat-player]');if(!b||!selectedStatAction)return;
+  const id=b.dataset.statPlayer,key=selectedStatAction;
+  (state.stats[id]=state.stats[id]||{})[key]=getStat(id,key)+1;
+  if(key==='error'){
+    state.errorEvents=state.errorEvents||[];
+    state.errorEvents.push({playerId:id,category:selectedErrorCategory,type:selectedErrorType});
+    state.history.push([id,'error',selectedErrorCategory,selectedErrorType]);
+  }else state.history.push([id,key]);
+  selectedStatAction=null;selectedErrorCategory=null;selectedErrorType=null;save();renderStats();
+});
+$('#undoStat').onclick=()=>{
+  const last=state.history.pop();if(!last)return;
+  if(state.stats[last[0]]&&state.stats[last[0]][last[1]]>0)state.stats[last[0]][last[1]]--;
+  if(last[1]==='error'){
+    let idx=-1;for(let i=(state.errorEvents||[]).length-1;i>=0;i--){const ev=state.errorEvents[i];if(ev.playerId===last[0]&&ev.category===last[2]&&ev.type===last[3]){idx=i;break;}}
+    if(idx>=0)state.errorEvents.splice(idx,1);
+  }
+  selectedStatAction=null;selectedErrorCategory=null;selectedErrorType=null;save();renderStats();
+};
+let resetTimer=null;
+function disarmReset(){clearTimeout(resetTimer);resetTimer=null;$('#resetStats').textContent='Reset stats';}
+$('#resetStats').onclick=()=>{
+  if(!resetTimer){$('#resetStats').textContent='Tap again to confirm';resetTimer=setTimeout(disarmReset,4000);return;}
+  disarmReset();state.stats={};state.history=[];state.errorEvents=[];selectedStatAction=null;selectedErrorCategory=null;selectedErrorType=null;save();renderStats();
+};
+
+/* ---------- Drills ---------- */
+const DRILLS = [
+  ['Partner pass and set','Receiving','Beginner','2+','Partners stand 3 meters apart. One tosses, the other passes to a target, catches, and swaps. Focus on platform angle and moving to the ball.'],
+  ['Serve and receive 6v6','Serving','Intermediate','12','One team serves, the other passes to a target at the net. Score a point for each pass that reaches the setter in the target zone.'],
+  ['Target serving','Serving','Beginner','Any','Place cones or towels in zones 1, 5, and 6. Each player serves 10 balls and tracks how many hit a zone.'],
+  ['Wall setting','Setting','Beginner','1','Set to a spot on the wall above head height. Do 20 clean contacts, then step back one stride and repeat.'],
+  ['Hitting lines','Hitting','Intermediate','6+','Hitters line up at position 4. A coach or setter tosses, the hitter takes a full approach and swings to the open court.'],
+  ['Block and cover','Blocking','Advanced','8','Middle and outside block a live hitter while back-row players cover tips and deflections. Rotate roles every 5 attacks.'],
+  ['Pepper','Defense','Beginner','2-3','Pass, set, hit in a continuous rally with control. Keep the ball alive as long as you can.'],
+  ['Queen of the court','Defense','Intermediate','9+','One side defends against a stream of attackers. Win a rally to stay on court, lose and rotate out.'],
+  ['Transition footwork','Hitting','Advanced','6','From a block at the net, players backpedal off the net and take the approach on a free ball. Work on three-step and four-step timing.'],
+  ['Serve receive triangle','Receiving','Intermediate','3','Three passers in a triangle receive serves from the opposite side. Call "mine" and communicate on every ball.'],
+  ['Down Ball Hitting Drill','Hitting','Beginner','Any','Warm up your players’ hitting hands with this simple drill. Athletes position the ball in front of their hitting shoulder, then strike the ball against the floor using the entire area of their hitting hand.'],
+  ['Toss Up Setting Drill','Setting','Beginner','Any','Train players on proper ball and body position while setting. Athletes place one foot slightly ahead of the other, then toss the ball above their heads and catch it with fingers spread.'],
+  ['Fizzles Setting Drill','Setting','Beginner','Any','Help players get a feel for the ball in their hands with "fizzles." Players toss the ball above their heads, then set a low ball to themselves for three reps.'],
+  ['Four Sets Drill','Setting','Beginner','Any','Work on low-to-high ball control with this basic setting drill. Players set a low ball to themselves for three reps, then finish with one high set.'],
+  ['Low Catch Passing Drill','Receiving','Beginner','Any','Get players used to handling the ball in a low body position with this beginner passing drill. Athletes toss the ball high into the air, allow it to bounce once, then catch it just before it hits the floor a second time while in a low base.'],
+  ['Volleyball Burpee Passing Drill','Receiving','Beginner','Any','A progression of the low catch passing drill that teaches players to move with the ball. After catching the ball in a low position, players tap it on the floor to the right, middle, and left of their bodies, then pop up to a standing position.'],
+  ['Deliver and Pop Serve Drill','Serving','Beginner','Any','Get players comfortable with the overhand serve toss by teaching them to "deliver" the ball at the top of their reach, then drop the ball to the floor. Next, have them add a small toss at the delivery point, then contact the ball with a "pop" from their serving hand.'],
+  ['10 to Kill Ball Control Drill','Ball Control','Intermediate','12','Practice ball control with this cooperative 6 vs. 6 drill that encourages both teams to work together. Once the ball has crossed the net 10 times, either side can attempt a kill to win a big point. The first team to score five big points wins!'],
+  ['Popcorn Ball Control Drill','Ball Control','Beginner','Any','Get athletes comfortable with ball control using "long and strong" arms. Players bounce a volleyball from arm to arm using a single bounce, then progress to a double bounce.'],
+  ['Big Kernel Little Kernel Ball Control Drill','Ball Control','Beginner','Any','In this variation on the popcorn drill, players practice control by bouncing a ball from arm to arm using a little bounce, big bounce pattern.'],
+  ['Five-Second Rule Ball Control Drill','Ball Control','Intermediate','Any','Challenge your players with this variation on the popcorn drill that requires them to touch the floor on alternating high bounces.'],
+  ['Muscle Memory Throws Drill','Hitting','Beginner','2','In this partner drill, players practice four muscle memory throws that help them develop proper hitting and serving technique.'],
+  ['Serve Receive Wave Drill','Receiving','Intermediate','Any','Servers send balls across the net and opposing passers return the ball to a target player. After 10 good passes, servers and passers swap positions and the drill repeats for another 10 points.'],
+  ['Flip Flop Passing Drill','Receiving','Beginner','3','Two players take turns tossing balls to a passer between them. After passing the ball to the first tosser, the passer rotates 180° to receive and return the ball to the second tosser.']
+];
+DRILLS.push(...state.customDrills.filter(d=>Array.isArray(d)&&d.length>=5));
+const SKILLS = ['Serving','Receiving','Setting','Hitting','Blocking','Defense','Ball Control'];
+const DETAILS = {
+  "Partner pass and set": "Partners start 3 meters apart. The tosser feeds an easy ball, the passer sends it to a target with a steady platform, then the partner sets it back. Swap roles every 10 reps. Coach the feet first: get behind the ball and stay low.",
+  "Serve and receive 6v6": "Split into two teams of six. Servers rotate through the back row while the receiving team passes to the setter at the net. Play to a set number of good passes, such as 15. Coach target-zone awareness and clear communication on the seams.",
+  "Target serving": "Place cones or towels in zones 1, 5, and 6 on the far side. Each player serves 10 balls and tracks how many land in a zone. Have players call their target before each serve and use the same routine every time.",
+  "Wall setting": "Stand a stride from the wall and set to a spot above head height for 20 clean contacts. Step back one stride and repeat. Coach a stable base, hands shaped like a window above the forehead, and full leg and arm extension.",
+  "Hitting lines": "Hitters line up at position 4 and take turns. A setter or coach tosses, and the hitter takes a full approach, jumps, and swings to the open court. Start with a three-step approach and watch the last two steps, the arm swing, and a balanced landing on two feet.",
+  "Block and cover": "The middle and outside blockers face a live hitter while back-row players cover tips and deflections. Run 5 attacks per round, then rotate roles. Coach hands over the net, jumping after the hitter, and covering behind the block.",
+  "Pepper": "Partners pass, set, and hit in a continuous controlled rally. The hit should be easy enough for the partner to dig. Count total contacts and try to beat the record. Coach quiet hands and keeping every ball playable.",
+  "Queen of the court": "One side defends against a stream of attackers. Win a rally to stay on the court, lose and rotate out. Coach reading the hitter, staying low, and moving quickly into attack after a dig.",
+  "Transition footwork": "Start at the net in a blocking posture. After the block, backpedal off the net, turn, and take the approach on a free ball from the setter. Coach opening up to the court on the way back and balanced timing into the three- or four-step approach.",
+  "Serve receive triangle": "Three passers stand in a triangle across from a server. Passers call 'mine' on every serve and pass to a target. Coach seam communication, angled platforms, and a stable base before contact.",
+  "Down Ball Hitting Drill": "Stand with the ball in front of your hitting shoulder, then strike it down to the floor with the whole palm of your hitting hand. Do 15 reps. Coach a high elbow, a quick wrist snap, and a full follow-through.",
+  "Toss Up Setting Drill": "Take a stance with one foot slightly ahead of the other. Toss the ball above your forehead and catch it with your fingers spread in a window shape. Do 10 reps. Coach getting under the ball and bending the knees.",
+  "Fizzles Setting Drill": "Toss the ball above your head, then set a low ball to yourself three times in a row. Coach soft hands, bent knees, and keeping the ball in the same spot above the forehead.",
+  "Four Sets Drill": "Set a low ball to yourself three times, then finish with one high set. Repeat for 5 rounds. Coach even control on the low sets and extending the legs on the high one.",
+  "Low Catch Passing Drill": "Toss the ball high, let it bounce once, then catch it just before the second bounce while in a low base with your arms out front. Coach staying low, quick feet, and watching the ball all the way into the hands.",
+  "Volleyball Burpee Passing Drill": "After the low catch, tap the ball on the floor to your right, middle, and left, then pop up to a standing position. Move your feet to the ball each time. Coach moving with the ball and keeping a low base.",
+  "Deliver and Pop Serve Drill": "First, hold the ball at the top of your reach and let it drop to the floor to practice the delivery. Next, add a small toss at that delivery point. Finally, contact the ball with a pop from your serving hand. Coach a consistent toss and contact out in front.",
+  "10 to Kill Ball Control Drill": "Two teams of six keep the ball in play over the net with controlled contacts. After 10 crossings, either side may attack for a kill and a big point. First team to five big points wins. Coach controlled three-contact sequences and talking.",
+  "Popcorn Ball Control Drill": "Bounce the ball from forearm to forearm with a single bounce, keeping your arms long and strong, then progress to a double bounce. Coach a flat platform and small, controlled bounces.",
+  "Big Kernel Little Kernel Ball Control Drill": "Bounce the ball arm to arm with a little bounce, then a big bounce, and repeat the pattern. Coach arm angle and a steady platform for each size of bounce.",
+  "Five-Second Rule Ball Control Drill": "Bounce the ball arm to arm and touch the floor on alternating high bounces. Coach getting back up quickly and regaining control of the ball.",
+  "Muscle Memory Throws Drill": "Partners take turns with each of the four throws, copying the arm motion of a hit or serve. Switch after each throw. Coach elbow height and a full follow-through.",
+  "Serve Receive Wave Drill": "Servers send balls across the net and the passers send each one to a target player. After 10 good passes, servers and passers swap and the drill starts again. Coach target accuracy and stable platforms.",
+  "Flip Flop Passing Drill": "Two tossers stand opposite each other with a passer between them. The passer returns a pass to the first tosser, turns 180 degrees, then receives and returns a ball to the second tosser. Coach quick turns and resetting the platform."
+};
+let drillSkill = SKILLS[0], openDrill = null;
+function isHiddenDrill(d){return state.hiddenDrills.includes(d[0]);}
+function visibleDrills(){return DRILLS.filter(d=>!isHiddenDrill(d));}
+function ratingHTML(idx){
+  if (!state.players.length) return '<p class="empty">Add players on the Roster tab to rate them.</p>';
+  const r = state.ratings[DRILLS[idx][0]] || {};
+  const sorted = [...state.players].sort((a,b) => (a.num??999)-(b.num??999));
+  return sorted.map(p => `<div class="rate"><div class="rname">${esc(p.num != null ? '#'+p.num+' ' : '')}${esc(p.name)}</div><div class="scale" role="group" aria-label="Rating for ${esc(p.name)}">` +
+    [1,2,3,4,5,6,7,8,9,10].map(n => `<button class="sc ${r[p.id]===n?'on':''}" data-rate="${idx}" data-p="${p.id}" data-n="${n}" aria-pressed="${r[p.id]===n}">${n}</button>`).join('') + '</div></div>').join('') +
+    `<button class="btn alt" data-clearrate="${idx}">Clear ratings</button>`;
+}
+function drillCard(d,idx){
+  const open=openDrill===idx, favorite=state.favoriteDrills.includes(d[0]), custom=state.customDrills.some(x=>x[0]===d[0]);
+  return `<div class="drill"><button class="dhead" data-open="${idx}" aria-expanded="${open}"><span class="dname">${esc(d[0])}</span><span class="tag">${esc(d[3])} players</span></button><p style="margin:8px 0 0">${esc(d[4])}</p><div class="drill-actions"><button type="button" class="btn alt favorite-btn ${favorite?'active':''}" data-fav="${idx}" aria-pressed="${favorite}">${favorite?'★ Favorited':'☆ Favorite'}</button>${custom?`<button type="button" class="btn del" data-remove="${idx}">Remove drill</button>`:`<button type="button" class="btn del" data-hide="${idx}">Remove from library</button>`}</div>`+
+    (open ? `<div class="dmore"><h4>How to run it</h4><p style="margin:0 0 14px">${esc(DETAILS[d[0]] || d[4])}</p><h4>Rate each player (1 to 10)</h4>${ratingHTML(idx)}</div>` : '') + '</div>';
+}
+function renderDrills(){
+  const q=$('#dSearch').value.toLowerCase(), all=visibleDrills(), list=all.filter(d=>!q||(d[0]+d[4]).toLowerCase().includes(q));
+  const favorites=list.filter(d=>state.favoriteDrills.includes(d[0]));
+  $('#drillPills').innerHTML=`<button class="pill" role="tab" data-s="Favorites" aria-selected="${drillSkill==='Favorites'}">★ Favorites<small>${favorites.length}</small></button>`+SKILLS.map(skill=>`<button class="pill" role="tab" data-s="${skill}" aria-selected="${skill===drillSkill}">${skill}<small>${list.filter(d=>d[1]===skill).length}</small></button>`).join('');
+  const shown=drillSkill==='Favorites'?favorites:list.filter(d=>d[1]===drillSkill);
+  const heading=drillSkill==='Favorites'?'★ Favorite drills':drillSkill;
+  $('#drillList').innerHTML=`<div class="group"><h2>${heading}</h2>`+(shown.length?shown.map(d=>drillCard(d,DRILLS.indexOf(d))).join(''):drillSkill==='Favorites'?'<p class="empty">No favorites yet. Select ☆ Favorite on any drill to add it here.</p>':'<p class="empty">No drills in this skill match your search.</p>')+'</div>';
+  $('#homeDrills').textContent=all.length; $('#homeFavorites').textContent=state.favoriteDrills.filter(n=>all.some(d=>d[0]===n)).length;
+}
+function toggleFavorite(idx){const name=DRILLS[idx][0];state.favoriteDrills=state.favoriteDrills.includes(name)?state.favoriteDrills.filter(x=>x!==name):[...state.favoriteDrills,name];save();renderDrills();}
+$('#drillList').addEventListener('click', e => handleDrillAction(e));
+function handleDrillAction(e){
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset,idx=Number(d.open??d.rate??d.clearrate??d.fav??d.hide??d.remove);
+  if(d.fav!==undefined){toggleFavorite(idx);return;}
+  if(d.hide!==undefined||d.remove!==undefined){const name=DRILLS[idx][0];if(!confirm(`Remove “${name}” from the drill library?`))return;state.hiddenDrills.push(name);state.favoriteDrills=state.favoriteDrills.filter(x=>x!==name);save();renderDrills();return;}
+  if(d.open!==undefined){openDrill=openDrill===idx?null:idx;}
+  else if(d.rate!==undefined){const name=DRILLS[idx][0],r=(state.ratings[name]=state.ratings[name]||{});if(r[d.p]===+d.n)delete r[d.p];else r[d.p]=+d.n;save();}
+  else if(d.clearrate!==undefined){delete state.ratings[DRILLS[idx][0]];save();}else return;
+  renderDrills();
+}
+$('#dSearch').addEventListener('input',renderDrills);
+$('#drillPills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;drillSkill=b.dataset.s;renderDrills();});
+$('#toggleDrillForm').onclick=()=>{$('#drillFormWrap').hidden=!$('#drillFormWrap').hidden;};
+$('#cancelDrillForm').onclick=()=>{$('#newDrillForm').reset();$('#drillFormWrap').hidden=true;};
+$('#newDrillSkill').innerHTML=SKILLS.map(x=>`<option>${x}</option>`).join('');
+$('#newDrillForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#newDrillName').value.trim();if(!name)return;if(DRILLS.some(d=>d[0].toLowerCase()===name.toLowerCase())){alert('A drill with that name already exists.');return;}const d=[name,$('#newDrillSkill').value,$('#newDrillLevel').value,$('#newDrillPlayers').value.trim()||'Any',$('#newDrillDescription').value.trim()];state.customDrills.push(d);DRILLS.push(d);save();drillSkill=d[1];$('#dSearch').value='';$('#newDrillForm').reset();$('#drillFormWrap').hidden=true;renderDrills();});
+
+/* ---------- Whiteboard ---------- */
+const POS_COLOR = {'Outside hitter':'#2563eb','Middle blocker':'#dc2626','Setter':'#facc15','Opposite':'#facc15','Libero':'#dc2626','Defensive specialist':'#0891b2'};
+const dotHTML = p => `<span class="circ" style="background:${POS_COLOR[p.pos] || '#6b7280'};color:${POS_COLOR[p.pos] === '#facc15' ? '#111' : '#fff'}">${esc(p.num ?? p.name.slice(0,1))}</span><span class="lbl">${esc(p.name.split(' ')[0])}</span>`;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let penColor = '#f3f4f6', cur = null;
+function drawCourt(){
+  ctx.fillStyle = '#16181d'; ctx.fillRect(0,0,720,440);
+  ctx.fillStyle = '#22252c'; ctx.fillRect(20,20,680,320);
+  ctx.strokeStyle = '#c9ced6'; ctx.lineWidth = 2; ctx.strokeRect(20,20,680,320);
+  ctx.beginPath(); ctx.moveTo(247,20); ctx.lineTo(247,340); ctx.moveTo(473,20); ctx.lineTo(473,340); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(360,12); ctx.lineTo(360,348); ctx.stroke();
+  ctx.strokeStyle = '#333843'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(20,360); ctx.lineTo(700,360); ctx.stroke();
+  ctx.fillStyle = '#9aa0aa'; ctx.font = '14px system-ui, sans-serif'; ctx.fillText('Bench', 20, 380);
+}
+function redraw(){
+  drawCourt(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+  [...state.strokes, ...(cur ? [cur] : [])].forEach(st => {
+    ctx.strokeStyle = st.c === '#111111' ? '#f3f4f6' : st.c; ctx.beginPath();
+    st.pts.forEach((q,i) => i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]));
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0]+.1, st.pts[0][1]);
+    ctx.stroke();
+  });
+}
+function renderBoard(){
+  redraw();
+  const n = state.players.length;
+  const sorted = [...state.players].sort((a,b) => (a.num??999)-(b.num??999));
+  const step = Math.min(0.08, 0.9 / Math.max(n,1));
+  $('#boardHint').textContent = n ? 'Drag a dot to move a player. Draw lines with your mouse or finger.' : 'Add players on the Roster tab to see them here.';
+  $('#legend').innerHTML = POSITIONS.map(o => `<span class="lg"><i style="background:${POS_COLOR[o]}"></i>${o}</span>`).join('');
+  $('#dots').innerHTML = sorted.map((p,i) => {
+    const q = state.board[p.id] || {x: 0.05 + i*step, y: 0.91};
+    return `<div class="dot" data-id="${p.id}" style="left:${q.x*100}%;top:${q.y*100}%">${dotHTML(p)}</div>`;
+  }).join('');
+}
+let drag = null;
+$('#dots').addEventListener('pointerdown', e => {
+  const d = e.target.closest('.dot'); if (!d) return;
+  d.setPointerCapture(e.pointerId); drag = {el:d, id:d.dataset.id, pos:null}; d.classList.add('drag'); e.preventDefault();
+});
+$('#dots').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const r = $('#boardWrap').getBoundingClientRect();
+  const x = Math.min(.97, Math.max(.03, (e.clientX-r.left)/r.width));
+  const y = Math.min(.94, Math.max(.05, (e.clientY-r.top)/r.height));
+  drag.el.style.left = x*100 + '%'; drag.el.style.top = y*100 + '%'; drag.pos = {x,y};
+});
+['pointerup','pointercancel'].forEach(ev => $('#dots').addEventListener(ev, () => {
+  if (!drag) return;
+  drag.el.classList.remove('drag');
+  if (drag.pos){ state.board[drag.id] = drag.pos; save(); }
+  drag = null;
+}));
+const cpos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX-r.left)*720/r.width*10)/10, Math.round((e.clientY-r.top)*440/r.height*10)/10]; };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cur = {c:penColor, pts:[cpos(e)]}; redraw(); });
+cv.addEventListener('pointermove', e => { if (cur){ cur.pts.push(cpos(e)); redraw(); } });
+['pointerup','pointercancel'].forEach(ev => cv.addEventListener(ev, () => { if (cur){ state.strokes.push(cur); cur = null; save(); redraw(); } }));
+const PENS = [['#f3f4f6','White'],['#fbbf24','Amber'],['#38bdf8','Sky']];
+$('#boardTools').innerHTML = PENS.map(([c,n]) => `<button class="swatch" style="background:${c}" data-c="${c}" aria-label="${n} pen" aria-pressed="${c===penColor}"></button>`).join('') +
+  '<button class="btn alt" id="undoStroke">Undo line</button><button class="btn alt" id="clearLines">Clear lines</button><button class="btn alt" id="resetDots">Reset dots</button><button class="btn alt" id="exportBoard">Export board</button>';
+$('#boardTools').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.c){ penColor = t.dataset.c; document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', b === t)); }
+  if (t.id === 'undoStroke'){ state.strokes.pop(); save(); redraw(); }
+  if (t.id === 'clearLines'){ state.strokes = []; save(); redraw(); }
+  if (t.id === 'resetDots'){ state.board = {}; save(); renderBoard(); }
+  if (t.id === 'exportBoard') exportWhiteboard();
+});
+function exportWhiteboard(){
+  const out=document.createElement('canvas');out.width=720;out.height=440;
+  const c=out.getContext('2d');c.drawImage(cv,0,0);
+  const sorted=[...state.players].sort((a,b)=>(a.num??999)-(b.num??999));
+  sorted.forEach((p,i)=>{
+    const q=state.board[p.id]||{x:0.05+i*Math.min(0.08,0.9/Math.max(sorted.length,1)),y:0.91};
+    const x=q.x*720,y=q.y*440,color=POS_COLOR[p.pos]||'#6b7280';
+    c.beginPath();c.arc(x,y,19,0,Math.PI*2);c.fillStyle=color;c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
+    c.fillStyle=color==='#facc15'?'#111':'#fff';c.font='600 15px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(p.num??p.name.slice(0,1)),x,y);
+    c.fillStyle='#f3f4f6';c.font='11px system-ui';c.fillText(p.name.split(' ')[0],x,y+29);
+  });
+  const a=document.createElement('a');a.download='courtside-whiteboard.png';a.href=out.toDataURL('image/png');a.click();
+}
+
+/* ---------- Game-day, match centre, practice planner, season analytics ---------- */
+state.match = state.match || {our:0,opp:0,set:1,ourSets:0,oppSets:0,results:[],history:[],opponent:'',date:'',format:5,servingSide:'our'};
+state.match.servingSide=state.match.servingSide||'our';
+state.match.history=state.match.history||[];
+state.seasonMatches=state.seasonMatches||[];
+state.practicePlans=state.practicePlans||[];
+state.gameInfo=state.gameInfo||{opponent:'',date:'',location:''};
+const match=state.match;
+function matchTarget(){return match.set===Number(match.format)?15:25;}
+function currentServer(){const p=player(state.lineup[0]);return p?statPlayerLabel(p):'Position 1 · no player assigned';}
+function renderMatch(){
+  $('#ourScore').textContent=match.our;$('#oppScore').textContent=match.opp;
+  $('#oppTeamLabel').textContent=(match.opponent||'OPPONENT').toUpperCase();
+  $('#statOpponent').value=match.opponent||'';$('#statOpponentTitle').textContent=`Courtside vs ${match.opponent||'Opponent'}`;
+  $('#statMatchDate').value=match.date||'';$('#matchFormat').value=String(match.format||5);
+  $('#setsScore').textContent=`${match.ourSets} – ${match.oppSets}`;
+  $('#setStatus').textContent=`SET ${match.set} · FIRST TO ${matchTarget()}, WIN BY 2`;
+  $('#setResults').innerHTML=match.results.map((r,i)=>`<span class="set-chip">Set ${i+1}: ${r.our}–${r.opp}</span>`).join('');
+  const ourServing=match.servingSide==='our';
+  $('#serverBanner').classList.toggle('opponent-serving',!ourServing);
+  $('#serverName').textContent=ourServing?`COURTSIDE · ${currentServer()}`:`${(match.opponent||'OPPONENT').toUpperCase()} SERVING`;
+  $('#serverPosition').textContent=ourServing?'POSITION 1 · NEXT SERVER':'OPPONENT SERVING';
+  $('#firstServer').value=match.servingSide;
+  $('#rotationStatus').textContent=`Rotation ${state.rot+1} · ${ourServing?'Position 1 serves':'Opponent serving'}`;
+  $('#matchMessage').textContent=match.ourSets>=(match.format===3?2:3)?'Courtside won the match. Save the result to season history.':match.oppSets>=(match.format===3?2:3)?'Opponent won the match. Save the result to season history.':'';
+}
+function rotateTeam(){const o=state.lineup;state.lineup=[o[1],o[2],o[3],o[4],o[5],o[0]];state.rot=(state.rot+1)%6;}
+function awardPoint(side){
+  if(match.ourSets>=(match.format===3?2:3)||match.oppSets>=(match.format===3?2:3))return;
+  const before={our:match.our,opp:match.opp,set:match.set,ourSets:match.ourSets,oppSets:match.oppSets,results:match.results.map(r=>({...r})),lineup:[...state.lineup],rot:state.rot,servingSide:match.servingSide};
+  match.history.push({side,before});
+  // Side-out: receiving team wins the rally, takes serve, and rotates once.
+  if(side!==match.servingSide){
+    if(side==='our')rotateTeam();
+    match.servingSide=side;
+  }
+  match[side]++;
+  const target=matchTarget();
+  if(match[side]>=target&&Math.abs(match.our-match.opp)>=2){
+    match.results.push({our:match.our,opp:match.opp});
+    if(match.our>match.opp)match.ourSets++;else match.oppSets++;
+    if(match.ourSets<(match.format===3?2:3)&&match.oppSets<(match.format===3?2:3)){
+      match.set++;match.our=0;match.opp=0;
+      // First serve alternates at the start of each new set.
+      match.servingSide=match.servingSide==='our'?'opp':'our';
+    }
+  }
+  save();renderMatch();renderStats();renderGameDay();
+}
+$('#ourPoint').onclick=()=>awardPoint('our');$('#oppPoint').onclick=()=>awardPoint('opp');
+$('#firstServer').addEventListener('change',e=>{if(match.history.length){$('#matchMessage').textContent='First server can only be changed before the first point. Use Reset score to restart the match.';renderMatch();return;}match.servingSide=e.target.value;save();renderMatch();renderStats();});
+$('#undoPoint').onclick=()=>{
+  const last=match.history.pop();if(!last)return;
+  if(typeof last==='string'){
+    const side=last;
+    if(match.results.length&&match.our===0&&match.opp===0){const r=match.results.pop();match.our=r.our;match.opp=r.opp;if(r.our>r.opp)match.ourSets--;else match.oppSets--;match.set=Math.max(1,match.set-1);}
+    match[side]=Math.max(0,match[side]-1);
+  }else{
+    const b=last.before;Object.assign(match,{our:b.our,opp:b.opp,set:b.set,ourSets:b.ourSets,oppSets:b.oppSets,results:b.results,servingSide:b.servingSide});state.lineup=[...b.lineup];state.rot=b.rot;
+  }
+  save();renderMatch();renderStats();renderLineup();renderGameDay();
+};
+$('#resetMatch').onclick=()=>{if(!armReset('#resetMatch','Reset score'))return;Object.assign(match,{our:0,opp:0,set:1,ourSets:0,oppSets:0,results:[],history:[],servingSide:$('#firstServer').value||'our'});state.rot=0;if(state.activeLineupId){const saved=state.savedLineups.find(l=>l.id===state.activeLineupId);if(saved)state.lineup=[...saved.lineup];}save();renderMatch();renderStats();renderLineup();};
+$('#statOpponent').addEventListener('input',e=>{match.opponent=e.target.value;save();$('#oppTeamLabel').textContent=(match.opponent||'OPPONENT').toUpperCase();$('#statOpponentTitle').textContent=`Courtside vs ${match.opponent||'Opponent'}`;$('#serverName').textContent=match.servingSide==='our'?`COURTSIDE · ${currentServer()}`:`${(match.opponent||'OPPONENT').toUpperCase()} SERVING`;});
+$('#statMatchDate').addEventListener('change',e=>{match.date=e.target.value;save();});
+$('#matchFormat').addEventListener('change',e=>{match.format=+e.target.value;save();renderMatch();});
+$('#finishMatch').onclick=()=>{
+  const setsToWin=match.format===3?2:3;
+  if(Math.max(match.ourSets,match.oppSets)<setsToWin){$('#matchMessage').textContent='Finish the match before saving its season result.';return;}
+  const won=match.ourSets>match.oppSets;
+  const playerSummary=state.players.map(p=>({id:p.id,name:p.name,num:p.num,stats:{...(state.stats[p.id]||{})},errors:(state.errorEvents||[]).filter(ev=>ev.playerId===p.id).map(ev=>({...ev}))}));
+  state.seasonMatches.push({id:'m'+Date.now(),opponent:match.opponent||'Opponent',date:match.date||new Date().toISOString().slice(0,10),ourSets:match.ourSets,oppSets:match.oppSets,results:[...match.results],winner:won?'Courtside':match.ourSets===match.oppSets?'Draw':'Opponent',playerSummary});
+  save();$('#matchMessage').textContent='Match result and player error summary saved to season history.';renderAnalytics();renderHome();
+};
+function renderGameDay(){
+  $('#gameOpponent').value=state.gameInfo.opponent||'';$('#gameDate').value=state.gameInfo.date||'';$('#gameLocation').value=state.gameInfo.location||'';
+  $('#gameHeroTitle').textContent=state.gameInfo.opponent?`Courtside vs ${state.gameInfo.opponent}`:'Game-day hub';
+  $('#gameHeroSub').textContent=[state.gameInfo.date,state.gameInfo.location].filter(Boolean).join(' · ')||'Set the match details, confirm your six, then start tracking.';
+  $('#gameStartingSix').innerHTML=ORDER.map(slot=>{const p=player(state.lineup[slot]);return `<div class="starting-card"><span>Position ${slot+1}</span><b>${p?esc((p.num!=null?'#'+p.num+' ':'')+p.name):'Unassigned'}</b><span>${p?esc(p.pos):'No player selected'}</span></div>`;}).join('');
+}
+function renderHome(){
+  const wins=state.seasonMatches.filter(m=>m.winner==='Courtside').length,losses=state.seasonMatches.filter(m=>m.winner==='Opponent').length;
+  $('#homePlayers').textContent=state.players.length;$('#homeRecord').textContent=`${wins}–${losses}`;
+  const all=visibleDrills();$('#homeDrills').textContent=all.length;$('#homeFavorites').textContent=state.favoriteDrills.filter(n=>all.some(d=>d[0]===n)).length;
+  $('#homeGame').innerHTML=[['Opponent',state.gameInfo.opponent||'Not set'],['Date',state.gameInfo.date||'Not set'],['Location',state.gameInfo.location||'Not set']].map(([k,v])=>`<div class="summary-item"><small>${k}</small><b>${esc(v)}</b></div>`).join('');
+}
+$('#saveGameInfo').onclick=()=>{state.gameInfo={opponent:$('#gameOpponent').value.trim(),date:$('#gameDate').value,location:$('#gameLocation').value.trim()};match.opponent=state.gameInfo.opponent;match.date=state.gameInfo.date;save();renderGameDay();renderHome();renderMatch();};
+$('#goStats').onclick=()=>showTab('stats');
+function renderPractice(){
+  $('#practiceDrills').innerHTML=visibleDrills().map(d=>{const i=DRILLS.indexOf(d);return `<label><input type="checkbox" value="${i}" ${practiceSelected.has(i)?'checked':''}> <span>${esc(d[0])}</span></label>`;}).join('');
+  $('#savedPractice').innerHTML=state.practicePlans.length?state.practicePlans.slice().reverse().map(plan=>`<div class="practice-entry"><b>${esc(plan.date||'Date not set')} · ${esc(plan.focus)}</b><p class="empty">${plan.duration} minutes · ${plan.drills.length} drills</p><p>${esc(plan.drills.join(', '))}</p>${plan.notes?`<p>${esc(plan.notes)}</p>`:''}</div>`).join(''):'<p class="empty">No saved practices yet.</p>';
+}
+let practiceSelected=new Set();
+$('#practiceDrills').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const i=+e.target.value;e.target.checked?practiceSelected.add(i):practiceSelected.delete(i);});
+$('#savePractice').onclick=()=>{
+  const duration=Math.max(15,Math.min(240,+$('#practiceDuration').value||90));
+  state.practicePlans.push({date:$('#practiceDate').value, duration, focus:$('#practiceFocus').value, notes:$('#practiceNotes').value.trim(), drills:[...practiceSelected].sort((a,b)=>a-b).map(i=>DRILLS[i][0])});
+  save();practiceSelected.clear();$('#practiceNotes').value='';$('#practiceMessage').textContent='Practice plan saved.';renderPractice();
+};
+$('#clearPractice').onclick=()=>{practiceSelected.clear();$('#practiceDrills').querySelectorAll('input').forEach(x=>x.checked=false);$('#practiceNotes').value='';$('#practiceMessage').textContent='Current selections cleared.';};
+function matchCardHTML(m){
+  const group = errs => { const g = {}; errs.forEach(e => { g[e.category] = g[e.category] || {}; g[e.category][e.type] = (g[e.category][e.type] || 0) + 1; }); return g; };
+  const rows = (m.playerSummary || []).filter(p => p.errors && p.errors.length).sort((a,b) => b.errors.length - a.errors.length);
+  const total = rows.reduce((n,p) => n + p.errors.length, 0);
+  const res = m.winner === 'Courtside' ? 'Win' : m.winner === 'Draw' ? 'Draw' : 'Loss';
+  const sets = (m.results || []).map(r => r.our + '–' + r.opp).join(', ');
+  const body = rows.length
+    ? '<table class="err-table"><tr><th>Player</th><th>Errors</th><th>Breakdown</th></tr>' + rows.map(p => {
+        const g = group(p.errors);
+        return '<tr><td>' + esc((p.num != null ? '#' + p.num + ' ' : '') + p.name) + '</td><td><b>' + p.errors.length + '</b></td><td>' +
+          Object.keys(g).map(cat => '<div class="err-cat"><span class="err-label">' + esc(cat) + '</span>' +
+            Object.entries(g[cat]).map(([t,n]) => '<span class="chip">' + esc(t) + (n > 1 ? ' ×' + n : '') + '</span>').join('') + '</div>').join('') + '</td></tr>';
+      }).join('') + '</table>'
+    : '<p class="empty">No errors recorded for this match.</p>';
+  return '<details class="match-card"><summary><span class="mdate">' + esc(m.date) + '</span><span class="mopp">' + esc(m.opponent) + '</span><span class="mscore">' + m.ourSets + '–' + m.oppSets + '</span><span class="mres ' + res.toLowerCase() + '">' + res + '</span><span class="merr">' + total + (total === 1 ? ' error' : ' errors') + '</span></summary><div class="match-body"><p class="set-line"><b>Sets:</b> ' + esc(sets) + '</p>' + body + '</div></details>';
+}
+function renderAnalytics(){
+  const matches=state.seasonMatches, wins=matches.filter(m=>m.winner==='Courtside').length, losses=matches.filter(m=>m.winner==='Opponent').length;
+  const pointsFor=matches.reduce((n,m)=>n+m.results.reduce((a,r)=>a+r.our,0),0),pointsAgainst=matches.reduce((n,m)=>n+m.results.reduce((a,r)=>a+r.opp,0),0);
+  $('#seasonOverview').innerHTML=[['Matches',matches.length],['Wins',wins],['Losses',losses],['Win rate',matches.length?Math.round(wins/matches.length*100)+'%':'—'],['Points for',pointsFor],['Points against',pointsAgainst]].map(([k,v])=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join('');
+  $('#seasonHistory').innerHTML=matches.length?matches.slice().reverse().map(matchCardHTML).join(''):'<p class="empty">Save a match result to start building your season history.</p>';
+  $('#seasonPlayerStats').innerHTML=state.players.length?`<table><tr><th>Player</th>${STAT_KEYS.map(k=>`<th>${k[1]}</th>`).join('')}</tr>${state.players.map(p=>`<tr><td>${esc(p.name)}</td>${STAT_KEYS.map(([k])=>`<td>${seasonStat(p.id,k)}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="empty">Add players to see season player totals.</p>';
+}
+/* ---------- Start ---------- */
+renderRoster(); renderHome(); renderDrills(); renderGameDay(); renderHome(); showTab('home');
+renderMatch();
+
+/* ---------- Added tools ---------- */
+var wake = null;
+async function keepAwake(on){
+  try{
+    if (on && 'wakeLock' in navigator && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    else if (!on && wake){ await wake.release(); wake = null; }
+  }catch(e){}
+}
+const armTimers = {};
+function armReset(sel, label){
+  const b = $(sel);
+  if (!armTimers[sel]){ b.textContent = 'Tap again to confirm'; armTimers[sel] = setTimeout(() => { armTimers[sel] = null; b.textContent = label; }, 4000); return false; }
+  clearTimeout(armTimers[sel]); armTimers[sel] = null; b.textContent = label; return true;
+}
+$('#doSub').onclick = () => {
+  const pos = $('#subOut').value, inId = $('#subIn').value, msg = $('#subMsg');
+  if (pos === '' || !inId){ msg.textContent = 'Choose who comes out and who goes in.'; return; }
+  const inP = player(inId), outP = player(state.lineup[+pos]);
+  if (inP.pos === 'Libero' && [1,2,3].includes(+pos)){ msg.textContent = 'A libero can only replace a back-row player (positions 1, 5, or 6).'; return; }
+  state.lineup[+pos] = inId; save(); renderStats(); renderLineup(); renderRotations();
+  $('#subMsg').textContent = inP.name + ' in for ' + outP.name + '.';
+};
+$('#exportData').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'courtside-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $('#dataMsg').textContent = 'Backup file saved to your downloads.';
+};
+$('#importBtn').onclick = () => $('#importData').click();
+$('#importData').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.players)) throw new Error('bad');
+      localStorage.setItem('courtside', JSON.stringify(d));
+      $('#dataMsg').textContent = 'Data restored. Reloading…';
+      setTimeout(() => location.reload(), 600);
+    }catch(err){ $('#dataMsg').textContent = 'That file is not a Courtside backup.'; }
+  };
+  r.readAsText(f); e.target.value = '';
+};
+$('#printSheet').onclick = () => window.print();
+
+/* ---------- Simulated season ---------- */
+const SIM_OPPONENTS = ['Lincoln High','Westview','Riverside','North Ridge','Oak Park','Eastside','Hillcrest','Valley Prep','Summit','Central'];
+const SIM_ROSTER = [['Maya Lopez',3,'Setter'],['Jordan Reed',7,'Outside hitter'],['Priya Shah',12,'Middle blocker'],['Taylor Brooks',9,'Opposite'],['Sam Nguyen',5,'Libero'],['Chloe Martin',14,'Outside hitter'],['Alex Rivera',11,'Middle blocker'],['Riley Kim',2,'Defensive specialist']];
+const SIM_KEYS = ['kill','ace','block','dig','assist','error'];
+const SIM_PROFILE = { // average per set, in SIM_KEYS order
+  'Outside hitter':[3.2,.5,.4,2.2,.3,1.4], 'Middle blocker':[2.2,.3,1.2,.6,.1,.9], 'Setter':[.4,.6,.4,1.6,9,1],
+  'Opposite':[3.4,.4,.7,1.1,.2,1.5], 'Libero':[0,.2,0,4.5,.5,.7], 'Defensive specialist':[.1,.5,0,3,.3,.8]
+};
+function seasonStat(id, k){
+  return state.seasonMatches.reduce((n,m) => { const ps = (m.playerSummary||[]).find(x => x.id === id); return n + ((ps && ps.stats && ps.stats[k]) || 0); }, 0);
+}
+function simRng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function simSet(rnd, weWin, toWin){
+  const close = rnd() < .25, lose = close ? toWin-1 : Math.floor(toWin * (.45 + .4*rnd()));
+  const win = lose >= toWin-1 ? lose+2 : toWin;
+  return weWin ? {our:win, opp:lose} : {our:lose, opp:win};
+}
+function simMatch(rnd, i, date){
+  const results = []; let o = 0, q = 0;
+  while (o < 3 && q < 3){ const we = rnd() < .68; results.push(simSet(rnd, we, o+q === 4 ? 15 : 25)); we ? o++ : q++; }
+  const sets = results.length;
+  const playerSummary = state.players.map(pl => {
+    const prof = SIM_PROFILE[pl.pos] || SIM_PROFILE['Outside hitter'], stats = {};
+    SIM_KEYS.forEach((k,n) => { stats[k] = Math.max(0, Math.round(prof[n] * sets * (.6 + .8*rnd()))); });
+    const cats = pl.pos === 'Setter' ? ['Assist','Assist','Dig','Ace'] : (pl.pos === 'Libero' || pl.pos === 'Defensive specialist') ? ['Dig','Dig','Ace'] : pl.pos === 'Middle blocker' ? ['Block','Kill','Ace'] : ['Kill','Kill','Ace','Dig'];
+    const errors = [];
+    for (let n = 0; n < stats.error; n++){ const category = cats[Math.floor(rnd()*cats.length)], types = ERROR_TYPES[category]; errors.push({playerId:pl.id, category, type:types[Math.floor(rnd()*types.length)]}); }
+    return {id:pl.id, name:pl.name, num:pl.num, stats, errors};
+  });
+  return {id:'sim'+i, opponent:SIM_OPPONENTS[i % SIM_OPPONENTS.length], date, ourSets:o, oppSets:q, results, winner:o > q ? 'Courtside' : 'Opponent', playerSummary, sim:true};
+}
+function clearSimData(){
+  state.seasonMatches = state.seasonMatches.filter(m => !m.sim);
+  state.practicePlans = state.practicePlans.filter(x => !x.sim);
+  (state.simRatings || []).forEach(([name,id]) => { if (state.ratings[name]){ delete state.ratings[name][id]; if (!Object.keys(state.ratings[name]).length) delete state.ratings[name]; } });
+  state.simRatings = [];
+}
+function refreshAll(){
+  renderRoster(); renderHome(); renderLineup(); renderAnalytics(); renderPractice(); renderGameDay();
+}
+$('#loadSim').onclick = () => {
+  const rnd = simRng(2026);
+  clearSimData();
+  if (!state.players.length) state.players = SIM_ROSTER.map(([name,num,pos],i) => ({id:'sim'+(i+1), name, num, pos}));
+  if (!state.lineup.some(Boolean)){
+    const used = new Set();
+    ['Setter','Outside hitter','Middle blocker','Opposite','Middle blocker','Libero'].forEach((pos,slot) => {
+      const p = state.players.find(x => x.pos === pos && !used.has(x.id)) || state.players.find(x => !used.has(x.id));
+      if (p){ used.add(p.id); state.lineup[slot] = p.id; }
+    });
+  }
+  for (let i = 0; i < 10; i++){
+    const d = new Date(); d.setDate(d.getDate() - 7*(9-i));
+    state.seasonMatches.push(simMatch(rnd, i, d.toISOString().slice(0,10)));
+  }
+  state.simRatings = state.simRatings || [];
+  const picks = DRILLS.map(x => x[0]).sort(() => rnd() - .5).slice(0, 10);
+  picks.forEach(name => state.players.forEach(p => {
+    if (state.ratings[name] && state.ratings[name][p.id]) return;
+    (state.ratings[name] = state.ratings[name] || {})[p.id] = 4 + Math.floor(rnd()*6);
+    state.simRatings.push([name, p.id]);
+  }));
+  ['Serving','Hitting','Defense','Team systems'].forEach((focus,i) => {
+    const d = new Date(); d.setDate(d.getDate() - 7*(3-i) - 2);
+    state.practicePlans.push({date:d.toISOString().slice(0,10), duration:90, focus, notes:'', drills:picks.slice(i, i+3), sim:true});
+  });
+  save(); refreshAll();
+  const w = state.seasonMatches.filter(m => m.sim && m.winner === 'Courtside').length;
+  $('#simMsg').textContent = 'Loaded 10 simulated matches (' + w + ' wins, ' + (10-w) + ' losses), plus player stats, drill ratings, and 4 practices.';
+};
+$('#clearSim').onclick = () => {
+  if (!armReset('#clearSim', 'Clear simulated season')) return;
+  clearSimData(); save(); refreshAll();
+  $('#simMsg').textContent = 'Simulated matches, ratings, and practices removed. Your roster was left as is.';
+};
+</script>
+</body>
+</html>
